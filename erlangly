@@ -81,7 +81,7 @@ Usage: erlangly <command>
 
   demo load FILE.yml                      Load a demo floor from its file, anchored to today: sample people, ten
                                           weeks of history, a forecast and schedules published for this week and next
-  demo reset                              Load that floor again from today (in demo mode, done every night at 03:00)
+  demo reset                              Load that floor again from today (in demo mode, done every night shortly after 03:00)
   demo remove                             Remove the demo floor and all sample data (demo links stay)
   demo link "NAME" EMAIL [VIEW]           A demo link for one person: it signs them in, with no password, for 30 days,
                                           as the planner or VIEW: admin, supervisor or agent (in demo mode, with a

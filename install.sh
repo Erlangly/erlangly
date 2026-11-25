@@ -41,8 +41,12 @@ main() {
   # A new server installs its own updates in its first minutes, which holds the package manager: apt,
   # apt-get or dpkg running, unattended-upgrade itself, or the daily script running them. Not
   # unattended-upgrades' shutdown helper, which waits for the whole life of the server (process names
-  # are cut to 15 characters, so both read "unattended-upgr").
-  updating() { pgrep -x "apt|apt-get|dpkg" > /dev/null || pgrep -f "bin/unattended-upgrade( |$)|apt\.systemd\.daily" > /dev/null; }
+  # are cut to 15 characters, so both read "unattended-upgr"). pgrep's own words stay out of the install's:
+  # procps 4.0.2 (Debian 12) warns about -x's 16-character pattern whenever nothing matches, and a server
+  # without pgrep isn't updating. On a container host (Proxmox, LXD) it sees the guests' updates too, and
+  # waits for them; pgrep --ns would keep to this server's own, but run as a user rather than root it can't
+  # read root's processes' namespaces, so it would miss the server's own updates as well (procps 4.0.7).
+  updating() { pgrep -x "apt|apt-get|dpkg" > /dev/null 2>&1 || pgrep -f "bin/unattended-upgrade( |$)|apt\.systemd\.daily" > /dev/null 2>&1; }
 
   # Docker's own install script, downloaded to a file before it runs, then a check that Docker is
   # there. Piped straight into sh, a download that failed (a new server whose DNS isn't up yet, a
@@ -55,23 +59,33 @@ main() {
     return $installed
   }
 
+  # Waits for the server's own updates to finish, saying why first ($1), for up to 20 minutes.
+  wait_for_updates() {
+    say "$1"
+    waited=0
+    while updating || { sleep 5; updating; }; do # quiet for 5 s, not a gap between two update steps
+      [ "$waited" -lt 1200 ] || fail "the server's own updates are still running after 20 minutes. Run the install again later: it waits for them to finish."
+      sleep 10
+      waited=$((waited + 10))
+      [ $((waited % 60)) -ne 0 ] || say "  Still installing updates ($((waited / 60)) min)…"
+    done
+  }
+
   if ! command -v docker > /dev/null; then
     log=$(mktemp)
     say "Installing Docker…"
-    # Wait for the server's own updates, pause for a package mirror's blip, then try again.
+    # The server's own updates are waited for before the first try, and again if they're running when it fails, whatever
+    # Docker's log says: on a server just booted, its first try failed without mentioning a lock, and the try 20 seconds
+    # later hit one (2026-11-23). Otherwise it pauses for a package mirror's blip, then tries again.
+    still_updating="The server is still installing its own updates (new servers do, in their first minutes). Waiting for them to finish…"
+    if updating; then wait_for_updates "$still_updating"; fi
     if ! install_docker; then
-      if grep -q -i "lock" "$log"; then
-        say "The server is still installing its own updates (new servers do, in their first minutes). Waiting for them to finish…"
-        waited=0
-        while updating || { sleep 5; updating; }; do # quiet for 5 s, not a gap between two update steps
-          [ "$waited" -lt 1200 ] || fail "the server's own updates are still running after 20 minutes. Run the install again later: it waits for them to finish."
-          sleep 10
-          waited=$((waited + 10))
-          [ $((waited % 60)) -ne 0 ] || say "  Still installing updates ($((waited / 60)) min)…"
-        done
+      if updating || grep -q -i "lock" "$log"; then
+        wait_for_updates "Docker's install was held up by the server's own updates. Waiting for them to finish…"
       else
         say "Docker's install hit a snag; trying again in 20 seconds…"
         sleep 20
+        if updating; then wait_for_updates "$still_updating"; fi
       fi
       install_docker ||
         { tail -n 20 "$log" >&2; fail "couldn't install Docker, twice (log above). Check this server can reach get.docker.com, download.docker.com and its package mirror."; }
