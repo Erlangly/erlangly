@@ -125,8 +125,8 @@ The gems Erlangly installs (Gemfile.lock, without the ones for development and t
 | validate_url | 1.0.15 | MIT |
 | web-push | 3.1.0 | MIT |
 | webfinger | 2.1.3 | MIT |
-| websocket-driver | 0.8.2 | Apache-2.0 |
-| websocket-extensions | 0.1.5 | Apache-2.0 |
+| websocket-driver | 0.9.1 | Apache-2.0 |
+| websocket-extensions | 0.3.0 | Apache-2.0 |
 | zeitwerk | 2.8.3 | MIT |
 
 ## Rust crates
@@ -5841,7 +5841,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-For websocket-driver 0.8.2:
+For websocket-driver 0.9.1:
 
 ```text
 Copyright 2010-2026 James Coglan
@@ -5858,10 +5858,10 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 ```
 
-For websocket-extensions 0.1.5:
+For websocket-extensions 0.3.0:
 
 ```text
-Copyright 2014-2020 James Coglan
+Copyright 2014-2026 James Coglan
 
 Licensed under the Apache License, Version 2.0 (the "License"); you may not use
 this file except in compliance with the License. You may obtain a copy of the

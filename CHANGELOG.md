@@ -1,5 +1,36 @@
 # Changes
 
+## 0.8.375 (2026-11-30)
+- **Security: a crafted WebSocket connection can no longer crash Erlangly.** Erlangly's live updates (the wallboard, Intraday and the notification bell) use websocket-driver to talk to browsers. In every earlier release, anyone who could reach your Erlangly's address could, without signing in, open an old-style (draft75 or draft76) WebSocket connection and send a few bytes that crashed the server or made it repeat messages (GHSA-pf93-24xc-xgxc, rated critical). Erlangly now uses websocket-driver 0.9.1, which fixes the parser and turns those old protocols off. Browsers don't use them, so live updates work as before. Upgrade with `erlangly upgrade`.
+
+## 0.8.374 (2026-11-29)
+- **Admins hear when a client's weekly report is ready, where no planner sees that client.** The draft the morning after each week told only the planners who see the client, so where an admin does the planning, nobody was told. Now, where none of the client's planners has signed in yet, the admins are told too, on their Notifications page and as they choose under **Weekly reports** in their notification settings, which admins now have. Someone who stops planning, or stops seeing the client, no longer keeps the notice.
+
+## 0.8.373 (2026-11-29)
+- **A client's weekly report no longer looks like phishing to Gmail.** Gmail marked the report's email "This message might be dangerous", though it passed every check that it came from the organization. Test sends found why: each table's top-left cell held a word for screen readers that the email hid, and hidden text is how phishing hides from filters. That cell is now simply empty, and a test keeps every email Erlangly sends from hiding text.
+
+## 0.8.372 (2026-11-28)
+- **A client's weekly report shows the numbers, with no explainers.** The client copy, its print and PDF, the email and the CSV lose their footer: where the figures come from, that they're not for billing, what's not in the report, and how gaps read. Each note under a table is now a short flag that says what and when, never why. "Not measured: Tuesday, November 17.", "Nobody scheduled this week." and "Not shown: shrinkage and occupancy." are examples. The header reads "Worked out November 28, 2026, 18:21 Halifax time.". The box beside the copy still gives the planner every reason.
+
+## 0.8.371 (2026-11-28)
+- **A client's weekly report gives the numbers, not how each is counted.** The client copy, its print and PDF, and the email no longer explain answer rate, abandons, service level, staffing, line adherence, schedule adherence, shrinkage, occupancy or training held: the people who get it know them. What defines a figure is in its name, like "Service level (20 s)" or "Line adherence (30 min, 95–105%)". The notes about the week's own numbers stay, such as a day nothing was measured, or a figure not shown because fewer than 5 agents' time went into it.
+- **The report's email names you in full.** It ends "To change who gets this report, reply to Ana Ruiz.", and your name is on your own address to reply to and on your copy.
+
+## 0.8.370 (2026-11-28)
+- **A client's weekly report comes in your organization's name.** It used to come from "Pat Planner at Red Shore Solutions", at the organization's address, with replies going to Pat. Gmail marked a test of it as possibly dangerous, though it passed every check that it came from the organization: a person's name on an address that isn't theirs, with replies going elsewhere, is how impersonation emails look. It now comes from the organization's name and address alone, "Red Shore Solutions", still with your address to reply to, a copy to you, and your name at the end.
+
+## 0.8.369 (2026-11-28)
+- **Settings → Roles: what each role can do, permission by permission.** Admins can now open **Settings → Roles** to read what Admin, Planner, Supervisor and Agent can each do, area by area, and how many people have each role. The four roles come with Erlangly and can't be changed, so the page only reads. It's the first step toward custom roles, which an admin will build from the same permissions.
+- **Website:** Automating Erlangly has a new section for planners and analysts, **Erlangly's data in Excel**. It shows how to read Erlangly's data into Excel for Windows with Power Query and a personal token, bring it up to date with **Refresh All**, and keep the token safe. The planners' guides link to it.
+
+## 0.8.368 (2026-11-28)
+- **The weekly client report's sending, drafts and new figures reach staging.** 0.8.367 never reached staging: Erlangly printed a warning each time it started, and the release's checks, which read what its commands print, failed on it. The warning is gone, and a test now stops one like it coming back. This release has 0.8.367's changes too.
+
+## 0.8.367 (2026-11-28)
+- **Send each client's weekly report from Erlangly, with your note.** On a client's weekly report, a planner who sees the client now writes a note to open it and an outlook under next week. Once email is set up under Settings → Email, they send it from the report: **Send to me first** to check it, then **Send to 3 people**. It goes to the client's own list, from you in your organization's name, with a copy to you. The email is the client copy, as a page and as text, with its CSV attached and no links into Erlangly. Erlangly keeps it exactly as it went, and **Send a correction** sends a new one and keeps both. If the mail server doesn't take it, the report is a draft again and says why. Planners on All clients and admins choose who's on a client's list, under **Who gets it**, and nobody who signs in to Erlangly can be on it. Before you send, the report warns when your note mentions money, another client, one of the client's people or a link into Erlangly. The audit trail notes each send and each deletion, never what was sent or to whom. At the end of a contract, an admin can delete a client's reports, with every copy sent.
+- **A draft waiting the morning after each week.** At 07:00 the day after your week ends, Erlangly drafts last week's report for each client with people on its list, and tells the planners who see the client on their Notifications page, with no figures in it. It never sends a report by itself: a planner reads it, writes the note and sends it.
+- **Schedule adherence, shrinkage and occupancy in the report, where a client's contract asks for them.** They're off for every client until a planner on All clients or an admin turns them on, under **What it shows**. The report gives each as a line's totals for the week and the month, and only where 5 agents' time or more went into it.
+
 ## 0.8.366 (2026-11-28)
 - **Security: what's been going on with someone shows what was said about their exceptions and time off only for the days you act for them.** An exception's reason, a time-off note and what was said on deciding time off can say why someone was away, so the exception and time-off pages show them only to someone who acts for the person on those days. What's been going on, on a person's page, showed them to anyone who could see the person, so someone limited to some clients could read them from days the person was with another client. It now keeps them to the same days, for removed exceptions and for changes that moved a request's days too. Every line still shows, as before (#850).
 
