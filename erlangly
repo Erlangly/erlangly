@@ -91,7 +91,8 @@ Usage: erlangly <command>
 
 Settings: $CONF (TLS_DOMAIN, ERLANGLY_URL, TRUSTED_PROXIES, ERLANGLY_HTTP_PORT, ERLANGLY_IMAGE,
           LITESTREAM_REPLICA_URL, LITESTREAM_ACCESS_KEY_ID, LITESTREAM_SECRET_ACCESS_KEY,
-          ERLANGLY_DAILY_BACKUPS, ERLANGLY_WEEKLY_BACKUPS, WEBHOOK_PRIVATE_RANGES, WEBHOOK_CA_FILE, DEMO, DEMO_NOTE)
+          ERLANGLY_DAILY_BACKUPS, ERLANGLY_WEEKLY_BACKUPS, ERLANGLY_WEB_PROCESSES, WEBHOOK_PRIVATE_RANGES, WEBHOOK_CA_FILE,
+          DEMO, DEMO_NOTE)
 USAGE
 }
 
@@ -143,7 +144,7 @@ load_settings() {
         ERLANGLY_IMAGE | ERLANGLY_HTTP_PORT | ERLANGLY_HTTPS_PORT | TLS_DOMAIN | ERLANGLY_URL | TRUSTED_PROXIES | \
           LITESTREAM_REPLICA_URL | LITESTREAM_ACCESS_KEY_ID | LITESTREAM_SECRET_ACCESS_KEY | \
           ERLANGLY_DAILY_BACKUPS | ERLANGLY_WEEKLY_BACKUPS | ERLANGLY_SECRET_KEY | WEBHOOK_PRIVATE_RANGES | WEBHOOK_CA_FILE | \
-          DEMO | DEMO_NOTE) printf -v "$key" '%s' "$value" ;;
+          ERLANGLY_WEB_PROCESSES | DEMO | DEMO_NOTE) printf -v "$key" '%s' "$value" ;;
       esac
     done < "$CONF"
   fi
@@ -160,6 +161,7 @@ load_settings() {
   LITESTREAM_SECRET_ACCESS_KEY=${LITESTREAM_SECRET_ACCESS_KEY:-}
   ERLANGLY_DAILY_BACKUPS=${ERLANGLY_DAILY_BACKUPS:-}
   ERLANGLY_WEEKLY_BACKUPS=${ERLANGLY_WEEKLY_BACKUPS:-}
+  ERLANGLY_WEB_PROCESSES=${ERLANGLY_WEB_PROCESSES:-}
   ERLANGLY_SECRET_KEY=${ERLANGLY_SECRET_KEY:-}
   WEBHOOK_PRIVATE_RANGES=${WEBHOOK_PRIVATE_RANGES:-}
   WEBHOOK_CA_FILE=${WEBHOOK_CA_FILE:-}
@@ -184,6 +186,7 @@ check_settings() {
   [[ "$LITESTREAM_ACCESS_KEY_ID$LITESTREAM_SECRET_ACCESS_KEY" =~ ^[A-Za-z0-9/+=_-]*$ ]] || fail "the Litestream access keys have characters keys don't use"
   [[ "$ERLANGLY_DAILY_BACKUPS" =~ ^([1-9][0-9]{0,2})?$ ]] || fail "ERLANGLY_DAILY_BACKUPS should be how many days to keep a nightly backup for, from 1 to 999 (7 if it's empty)"
   [[ "$ERLANGLY_WEEKLY_BACKUPS" =~ ^([0-9]{1,3})?$ ]] || fail "ERLANGLY_WEEKLY_BACKUPS should be how many weeks to keep one nightly backup a week for, from 0 to 999 (4 if it's empty)"
+  [[ "$ERLANGLY_WEB_PROCESSES" =~ ^([1-9]|[12][0-9]|3[0-2]|auto)?$ ]] || fail "ERLANGLY_WEB_PROCESSES should be how many web processes Erlangly runs, from 1 to 32, or auto for one for each processor core as memory allows (one if it's empty)"
   [[ "$ERLANGLY_SECRET_KEY" =~ ^[0-9a-f]*$ ]] || fail "ERLANGLY_SECRET_KEY isn't the key Erlangly made: copy it as it is in the old server's $CONF"
   local ranges range
   IFS=', ' read -r -a ranges <<< "$WEBHOOK_PRIVATE_RANGES"
@@ -234,6 +237,10 @@ LITESTREAM_SECRET_ACCESS_KEY=$LITESTREAM_SECRET_ACCESS_KEY
 # Nightly backups kept on this server: one a day for this many days (7 if empty), then one a week for this many weeks before those (4 if empty).
 ERLANGLY_DAILY_BACKUPS=$ERLANGLY_DAILY_BACKUPS
 ERLANGLY_WEEKLY_BACKUPS=$ERLANGLY_WEEKLY_BACKUPS
+# How many web processes serve pages: auto (new installs start with it) for one for each processor core, but about one
+# for each 2 GB of memory at most (and 8); a number from 1 to 32; or one if empty. More serve a busy floor's wallboards
+# and pages faster; each takes about half a gigabyte once busy.
+ERLANGLY_WEB_PROCESSES=$ERLANGLY_WEB_PROCESSES
 # Private ranges webhooks may reach besides public addresses, and an internal certificate authority they trust besides
 # the system's. Set them with \`erlangly webhooks allow\` and \`erlangly webhooks ca\`, which check them and note them in
 # the audit trail.
@@ -371,7 +378,7 @@ remove_container() {
 }
 
 start_container() {
-  local image=$1 published=(-p "$ERLANGLY_HTTP_PORT:80") tls=() litestream=() backups=() logs=() webhooks=() demo=()
+  local image=$1 published=(-p "$ERLANGLY_HTTP_PORT:80") tls=() litestream=() backups=() web=() logs=() webhooks=() demo=()
   [ -n "$TLS_DOMAIN" ] && tls=(-p "$ERLANGLY_HTTPS_PORT:443" -e "TLS_DOMAIN=$TLS_DOMAIN")
   # Behind the customer's own HTTPS proxy: the proxy terminates TLS, and Erlangly takes its word for each
   # visitor's address when it connects from this server or from TRUSTED_PROXIES. Over IPv4 only: Docker
@@ -388,6 +395,8 @@ start_container() {
   fi
   [ -z "${ERLANGLY_DAILY_BACKUPS:-}" ] || backups+=(-e "ERLANGLY_DAILY_BACKUPS=$ERLANGLY_DAILY_BACKUPS")
   [ -z "${ERLANGLY_WEEKLY_BACKUPS:-}" ] || backups+=(-e "ERLANGLY_WEEKLY_BACKUPS=$ERLANGLY_WEEKLY_BACKUPS")
+  # Web processes, as Puma's own WEB_CONCURRENCY: left empty, one (lib/puma/web_workers.rb).
+  [ -z "${ERLANGLY_WEB_PROCESSES:-}" ] || web=(-e "WEB_CONCURRENCY=$ERLANGLY_WEB_PROCESSES")
   # Webhooks (planning/30 C2): this server's own addresses as they are now, which the app can't see from its container
   # and never sends to; the private ranges the operator allowed; and their certificate authority, read-only.
   webhooks=(-e "WEBHOOK_HOST_ADDRESSES=$(host_addresses)")
@@ -403,7 +412,7 @@ start_container() {
   ensure_network # first: if Docker can't make it, Erlangly carries on as it was
   remove_container
   docker run -d --name "$CONTAINER" --network "$NETWORK" --restart unless-stopped "${logs[@]}" \
-    "${published[@]}" "${tls[@]}" "${litestream[@]}" "${backups[@]}" "${webhooks[@]}" "${demo[@]}" -v "$VOLUME:/rails/storage" "$image" > /dev/null
+    "${published[@]}" "${tls[@]}" "${litestream[@]}" "${backups[@]}" "${web[@]}" "${webhooks[@]}" "${demo[@]}" -v "$VOLUME:/rails/storage" "$image" > /dev/null
 }
 
 # This server's addresses, IPv4 and IPv6, one line: webhooks never reach them, nor a range holding one. From ip, or
@@ -500,15 +509,34 @@ up() { docker exec "$CONTAINER" curl -fsS -o /dev/null http://localhost:3000/up 
 # Is a new version snapshotting and migrating the data? (bin/docker-entrypoint marks it.)
 upgrading() { docker exec "$CONTAINER" test -e storage/upgrading > /dev/null 2>&1; }
 
+# Is a first start with no data of its own restoring it from the Litestream copy? (bin/docker-entrypoint marks it.)
+restoring() { docker exec "$CONTAINER" test -e storage/restoring > /dev/null 2>&1; }
+
+# How much of the database a restore has written so far, in words (nothing if it can't tell).
+restored_so_far() {
+  local kb
+  kb=$(docker exec "$CONTAINER" sh -c 'du -ck storage/production.sqlite3* 2> /dev/null | tail -n 1 | cut -f 1' 2> /dev/null) || return 0
+  [[ "$kb" =~ ^[0-9]+$ ]] && (( kb > 0 )) && human_size "$kb" || true
+}
+
 # Waits for the app to answer /up. Gives up after $1 seconds, or once it has crashed 3 times. The
 # seconds count only once an upgrade has snapshotted and migrated the data: on a big database that
-# can take many minutes, and cutting it short would only roll it back.
+# can take many minutes, and cutting it short would only roll it back. A restore from the Litestream
+# copy (a new server given the old one's settings) is waited for too, saying how far it's got every
+# 30 seconds, for up to 30 minutes: a 4.7 GB database took 3 (recovery test, 2026-12-03).
 wait_until_up() {
-  local limit=${1:-120} started=$SECONDS waited=$SECONDS
+  local limit=${1:-120} started=$SECONDS waited=$SECONDS restore="" size
   until up; do
     if upgrading; then
       started=$SECONDS
       (( SECONDS - waited < 60 )) || { waited=$SECONDS; say "Still snapshotting and migrating your data…"; }
+    elif restoring; then
+      [ -n "$restore" ] || { restore=$SECONDS waited=$SECONDS; say "Restoring your data from your Litestream copy…"; }
+      started=$SECONDS
+      if (( SECONDS - restore >= 1800 )); then
+        fail "the restore from your Litestream copy is still going after 30 minutes. Check that this server can reach ${LITESTREAM_REPLICA_URL%%\?*} and that the Litestream keys in $CONF are right: \`erlangly logs\` shows what Litestream says. If it's still copying, Erlangly carries on and starts once it's done (\`erlangly status\` says when it's up)."
+      fi
+      (( SECONDS - waited < 30 )) || { waited=$SECONDS size=$(restored_so_far); say "Still restoring${size:+: $size so far}…"; }
     fi
     (( SECONDS - started < limit )) || return 1
     (( $(docker inspect -f '{{.RestartCount}}' "$CONTAINER") < 3 )) || return 1
@@ -531,6 +559,10 @@ cmd_install() {
   fi
   # install.sh said so before it started; run on its own (to install again over kept data, say), this says it.
   [ -n "${ERLANGLY_INSTALL_STARTED:-}" ] || licence_agreement
+  # A new install runs as many web processes as the server suits (auto: lib/puma/web_workers.rb), unless the install
+  # was given a number (Serge, 2026-12-02). Settings that are there already, as on a new server given the old one's or
+  # an install again over kept data, say what they say: one where they leave it empty, as upgrades and restarts keep it.
+  [ -f "$CONF" ] || ERLANGLY_WEB_PROCESSES=${ERLANGLY_WEB_PROCESSES:-auto}
   save_settings
   say "Downloading Erlangly…"
   fetch_image
@@ -1158,7 +1190,7 @@ case "${1:-}" in
   *) printf 'erlangly: there'"'"'s no command "%s"\n\n' "$1" >&2; usage >&2; exit 1 ;;
 esac
 
-[ "$(id -u)" -eq 0 ] || exec sudo --preserve-env=LITESTREAM_REPLICA_URL,LITESTREAM_ACCESS_KEY_ID,LITESTREAM_SECRET_ACCESS_KEY,ERLANGLY_SOURCE,ERLANGLY_IMAGE_TAR,ERLANGLY_REGISTRY_USER,ERLANGLY_REGISTRY_TOKEN,ERLANGLY_URL,TRUSTED_PROXIES,ERLANGLY_IMAGE,ERLANGLY_TAG,ERLANGLY_HTTP_PORT,ERLANGLY_HTTPS_PORT,TLS_DOMAIN,ERLANGLY_DAILY_BACKUPS,ERLANGLY_WEEKLY_BACKUPS,ERLANGLY_INSTALL_STARTED "$0" "$@"
+[ "$(id -u)" -eq 0 ] || exec sudo --preserve-env=LITESTREAM_REPLICA_URL,LITESTREAM_ACCESS_KEY_ID,LITESTREAM_SECRET_ACCESS_KEY,ERLANGLY_SOURCE,ERLANGLY_IMAGE_TAR,ERLANGLY_REGISTRY_USER,ERLANGLY_REGISTRY_TOKEN,ERLANGLY_URL,TRUSTED_PROXIES,ERLANGLY_IMAGE,ERLANGLY_TAG,ERLANGLY_HTTP_PORT,ERLANGLY_HTTPS_PORT,TLS_DOMAIN,ERLANGLY_DAILY_BACKUPS,ERLANGLY_WEEKLY_BACKUPS,ERLANGLY_WEB_PROCESSES,ERLANGLY_INSTALL_STARTED "$0" "$@"
 load_settings
 # Every command from here runs Docker. Without it, the first docker call failed with a message that
 # sent you the wrong way ("If the image is private…").

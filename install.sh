@@ -11,6 +11,8 @@
 #   ERLANGLY_HTTP_PORT=8080      publish on another port (default 80)
 #   ERLANGLY_DAILY_BACKUPS=7, ERLANGLY_WEEKLY_BACKUPS=4   nightly backups kept: one a day for this
 #                                many days, then one a week for this many weeks before those
+#   ERLANGLY_WEB_PROCESSES=2     how many web processes serve pages (default auto: one for each
+#                                processor core, but about one for each 2 GB of memory at most)
 #   ERLANGLY_IMAGE_TAR=file.tar  install from a saved image instead of the registry (offline, testing)
 #   ERLANGLY_REGISTRY_USER/_TOKEN  sign in to a private registry first (read-only token)
 #   LITESTREAM_REPLICA_URL=s3://bucket/path  copy the database off the server as it changes, with
@@ -101,7 +103,7 @@ main() {
   rm -f "$cli"
 
   if [ -n "$sudo" ]; then
-    exec sudo --preserve-env=LITESTREAM_REPLICA_URL,LITESTREAM_ACCESS_KEY_ID,LITESTREAM_SECRET_ACCESS_KEY,ERLANGLY_SOURCE,ERLANGLY_INSTALL_STARTED,ERLANGLY_IMAGE_TAR,ERLANGLY_REGISTRY_USER,ERLANGLY_REGISTRY_TOKEN,ERLANGLY_IMAGE,ERLANGLY_TAG,ERLANGLY_HTTP_PORT,ERLANGLY_HTTPS_PORT,TLS_DOMAIN,ERLANGLY_URL,TRUSTED_PROXIES,ERLANGLY_DAILY_BACKUPS,ERLANGLY_WEEKLY_BACKUPS \
+    exec sudo --preserve-env=LITESTREAM_REPLICA_URL,LITESTREAM_ACCESS_KEY_ID,LITESTREAM_SECRET_ACCESS_KEY,ERLANGLY_SOURCE,ERLANGLY_INSTALL_STARTED,ERLANGLY_IMAGE_TAR,ERLANGLY_REGISTRY_USER,ERLANGLY_REGISTRY_TOKEN,ERLANGLY_IMAGE,ERLANGLY_TAG,ERLANGLY_HTTP_PORT,ERLANGLY_HTTPS_PORT,TLS_DOMAIN,ERLANGLY_URL,TRUSTED_PROXIES,ERLANGLY_DAILY_BACKUPS,ERLANGLY_WEEKLY_BACKUPS,ERLANGLY_WEB_PROCESSES \
       /usr/local/bin/erlangly install
   fi
   exec /usr/local/bin/erlangly install

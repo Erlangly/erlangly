@@ -1,5 +1,96 @@
 # Changes
 
+## 0.8.393 (2026-12-03)
+- **Security: Rack 3.2.9.** Rack 3.2.8 let a crafted file upload use up the server's processor (GHSA-58mf-c3jj-277p, rated high). This release has the fixed version.
+- **Rebuilding a lost server waits for your data.** Installing on a new server with your old settings file restores Erlangly's data from your Litestream copy before it starts, which takes a few minutes for a large database. The installer now says it's restoring and shows how far it's got, instead of giving up after two minutes and saying Erlangly didn't start. The guide also says to keep the old server off once the new one runs, as both would write to the same copy.
+
+## 0.8.392 (2026-12-03)
+- **Roles can come from your identity provider's groups.** Under Settings → Sign-in → Roles from groups, an admin lists groups from Microsoft Entra ID, Okta or another OpenID Connect provider, in order, each giving a role and, if you like, only some clients. At every single sign-on, the first listed group someone is in gives their role, and their clients are those of every listed group they're in that gives it. Groups never make anyone an Admin or change an Admin's role. People whose role comes from a group sign in only with single sign-on, the users list shows which group gave it, and every change by a group is in the audit trail. Adding or changing a group takes your code and emails every admin. If a sign-in arrives without the groups, nobody's role changes and Settings → Sign-in says why. Nothing changes for anyone until a group is listed.
+- **Meal-break rules are named as each law words them,** in rule packs from the next signed release.
+
+## 0.8.391 (2026-12-03)
+- **Moving a test agent back to the sample ACD no longer fails after agent-state files were imported from the Test ACD.** The person goes back to the sample ACD's day as before. The Test ACD is kept, turned off, so those imports keep their history and can still be undone; it isn't reported as a stopped connection, and it's turned on again when you pick a test agent.
+- **Meal-break rules' summaries say what the law asks.** A rule that limits work in a row without a meal now reads "30-minute meal break by 5 h of work in a row", not "within 5 h of work", which could be read as a break due inside the 5 hours. The rules' own names follow each law's words in the next signed rule packs.
+
+## 0.8.390 (2026-12-03)
+- **Extending shifts adds the lunch a labor rule changed on your install asks for.** A labor rule saved on your install in place of its country's (for example, marked stricter) and keeping the country's numbers now gets its owed meal or rest break placed when Extend Shifts lengthens a shift, as the country's own rule does. Before, the preview warned about the missing meal but added none. The labor check's look back over days worked in a row reads such a rule's days the same way.
+
+## 0.8.389 (2026-12-02)
+- **The same as 0.8.388,** whose release build stopped on a build-machine hiccup before it was published: wallboards get the once-a-minute refresh only when someone has them open, a wallboard that reconnects updates at once, and a wallboard stops updating for someone who can no longer see it. If you roll back from this version, reload any wallboard or TV opened on it.
+
+## 0.8.388 (2026-12-02)
+- **Wallboards get the once-a-minute refresh only when someone has them open.** A wallboard or TV board still redraws within a second (5 on a big floor) of a change for its people, and at least once a minute while it's open; boards nobody is watching are no longer refreshed.
+- **A wallboard that reconnects after a dropped connection updates at once,** instead of at its next change or minute.
+- **Security: a wallboard stops updating for someone who can no longer see it.** When a role loses the wallboard, or someone loses access to a client, their open boards for it no longer receive updates once they reconnect.
+- **If you roll back from this version,** reload any wallboard or TV that was opened on it, so it follows the earlier version's updates again.
+
+## 0.8.387 (2026-12-02)
+- **Schedules make split shifts for people under Ontario's labor rules.** Ontario's Employment Standards Act owes no rest between two shifts that together come to 13 hours of work or less (s.18(3)), so a draft now splits an Ontario day when both parts come to 13 hours or less and the day runs 13 hours or less from its first start to its last end. A split pattern with longer parts, or one that can't fit in 13 hours, makes no split days there, and the draft says why and what to change.
+
+## 0.8.386 (2026-12-02)
+- **Background work never holds up planners' work.** Nightly backups, clean-ups, reading past weeks of volumes from a connected ACD, and the sample data's phone feed now take turns on a line of their own. They no longer slow down generating, publishing, imports, emails or the wallboard. "Background jobs are behind" in Settings → System now counts only the work people are waiting on.
+- **Missing checks no longer pile up when background jobs are busy.** A minute's check that finds another already waiting is skipped, and the next one covers it. People missing from the ACD are still flagged within about a minute.
+- **When a split-shift pattern makes no shifts, the draft says which law stops it.** The warning names the labor law and its rest rule, with its citation, and how to get split days anyway: a pattern in one stretch, the right labor law on the person's page, or a day split by hand.
+- **Sample data keeps only its last 10 weeks of agent states.** Trial and demo installs stop filling their disks. Your own agents' states are never touched.
+- **New Docker Compose installs run as many web processes as the server suits.** The compose.yml we ship now sets `WEB_CONCURRENCY: "auto"`, as `erlangly install` does. A compose file from before keeps one process; to switch, add `WEB_CONCURRENCY: "auto"` under `environment:`.
+
+## 0.8.385 (2026-12-02)
+- **Leaving TV mode keeps the wallboard's client.** On a client's wallboard, **Exit TV mode** (or Esc) now goes back to that client's board, with its line and what it shows, instead of the whole floor.
+
+## 0.8.384 (2026-12-02)
+- **Wallboards for a team, line or client redraw only when their own people change.** Before, every wallboard redrew whenever anyone on the floor changed state, and worked out the whole floor each time. Now a team's board redraws when someone on that team changes, and a line's or client's board when someone on that line or client does. On a 1,000-agent floor a team's board redraws about 3 times a minute instead of 13, and each redraw takes a fraction of the time. Boards still update within a second, or 5 seconds when more than 200 agents are logged in, and at least once a minute.
+- **Wallboards hear sooner when the phone connection comes back.** When the phone system's connection starts again after a stop, every wallboard shows it at its next update instead of within the minute.
+
+## 0.8.383 (2026-12-02)
+- **Extending one part of a split shift changes only that part.** On a split shift's page, moving a part, its start and end by the same amount, still moves the other part with it. Making a part longer or shorter now changes just that part. Choose **Moves the other part by as much too** or **Changes this part only** to decide yourself.
+- **A gap too short for the pattern says how to fix it.** When a change would leave a split shift's parts closer than their pattern's shortest gap, the message says how far apart they would be and what the pattern asks. It also says when the second part can start at the earliest, and that you can unlink the parts or clear the pattern's shortest gap.
+- **New installs run as many web processes as the server suits.** A new install sets `ERLANGLY_WEB_PROCESSES=auto`: one web process for each processor core, but no more than about one for each 2 GB of memory, and at most 8. A 2-core server with 2 GB still runs one, and 4 cores with 8 GB run four, which kept everyday pages quick for 1,000 agents in our load test. Existing installs keep what they have. To switch, change the line to `ERLANGLY_WEB_PROCESSES=auto` in `/etc/erlangly/erlangly.conf` and run `erlangly restart`.
+
+## 0.8.382 (2026-12-02)
+- **The sample phone feed stays quick, and never holds up other work.** With sample data loaded, the feed that plays the sample agents' phone states no longer slows down as the days go by, and never runs twice at once. Before, it could keep every background worker busy, so schedule generation and other work waited, on one install for about 17 minutes.
+- **Background jobs that fall behind are reported.** When a background job has waited its turn for more than 10 minutes, Settings → System and the admin banner say how far behind jobs are and how many are waiting. `erlangly status` and the deep uptime check (`/up?deep=1`) report it as failing, so an uptime monitor hears of it. It clears by itself once they catch up.
+
+## 0.8.381 (2026-12-01)
+- **Split shifts: one working day in two parts.** A shift pattern can now have a second part: when it starts, how long each part is, and optionally the shortest gap and the longest working day (12 hours on a new split pattern). On each person's page, **Agrees to split shifts** says who may get them; it's in the people import and download too. Generation makes split days only for people who may get them, and only where the labor rules allow. A floor without split patterns generates exactly as before.
+- **Planners make and change split days by hand.** On a shift's page, **Split this shift** adds a second part or links another of the person's shifts that day. **Unlink the parts** separates them. Moving one part can move the other with it. Labor law checks the two parts as one working day. A swap trades the whole day.
+- **Everywhere a shift shows, a split day shows as one day in two parts:** the schedule grid (with a line across the gap), the agent's own schedule, the calendar feed, downloads, the API and the AI assistants, notifications and the change log.
+- **Labor rules for split days.** A new rule type limits how long a working day may run from its first start to its last end (spread over). There's also a new way to count rest: from a working day's last end to the next working day's first start, with only a split day's own gap exempt. Rule packs updated (version 2026.12.1, each rule citing its law):
+  - **Canada:** rest between working days for British Columbia and Prince Edward Island; spread limits for Alberta, British Columbia and Prince Edward Island.
+  - **Belize and South Africa:** rest between working days.
+  - **India:** each state's spread-over limit. Generation makes no split days in Maharashtra, Haryana, Uttar Pradesh, Delhi and West Bengal until their laws are read again. An admin who turns that state's rule off lifts the hold.
+- **A labor rule can say split shifts need the person's agreement.** Where one applies, Erlangly warns on a split day for anyone who hasn't agreed, and generation gives split days only to people who have.
+- **Extend shifts and split shifts:** a day with a split shift is named as one, with its times, so the planner extends a part by hand. A split pattern's breaks for its second part go only on a second part.
+
+## 0.8.380 (2026-12-01)
+- **Late states from a connection are checked again.** Agent states your ACD sends from more than about a week back, whether through the API or from an ACD Erlangly connects to, now have those people's days checked again for missing time, from the first day sent. This is what an agent-states import already did. Time the late states show someone was logged in is no longer counted as missing; the earlier finding stays on their day under **Found before, and replaced**. Days when Erlangly heard nothing from the connection stay **Can't tell**. A big backlog sent in many batches is checked once, so it doesn't hold up who's missing today.
+
+## 0.8.379 (2026-12-01)
+- **Extend Shifts: more hours for many people at once.** On a day of a schedule, tick people on the grid and choose **Extend shifts…** (or open it and pick the day and the people). Choose **at the start** or **at the end**, how long, and **Regular** (the shift just gets longer) or **Extra hours** (the added time is marked as extra hours). **Show who gets what** lists each person's shift before and after, any breaks moved or added, coverage after, and who can't be extended and why; then **Extend** applies it. Each person is checked on their own, so one who can't be extended doesn't stop the rest. Labor law, reasons on a published schedule, the "Your schedule changed" notice, the change log and the audit trail work as for a change made by hand. Planners and admins can use it, and any role that can change schedules.
+- **Breaks follow the longer shift.** For the people extended, breaks and lunches that haven't started yet move first if that covers what the longer shift needs; if the law still asks for another, it goes where coverage needs it least during the added time.
+- **Extra hours in the Hours export.** The Hours download has a new last column, `extra_hours_minutes`, and the API's hours and the AI assistants' `get_hours` give it too. Scripts that read the CSV by column position keep working.
+
+## 0.8.378 (2026-12-01)
+- **Erlangly can run more than one web process.** On a busy floor, pages, wallboards and the ACD feed no longer wait in line behind a single process. It still runs one unless you ask: set `ERLANGLY_WEB_PROCESSES` in `/etc/erlangly/erlangly.conf` to a number, or to `auto` for one for each processor core (about one for each 2 GB of memory, at most 8), then run `erlangly restart`. With Docker Compose, the setting is `WEB_CONCURRENCY`.
+- **Open wallboards and Missing pages refresh once per interval,** however many processes are running, and no longer miss the last change. With many boards open, this takes most of the load off the server.
+
+## 0.8.377 (2026-12-01)
+- **Custom roles: admins can make roles of their own.** In **Settings → Roles**, an admin can make a role from nothing or copy a built-in one (say, Supervisor as "Team lead"), tick its permissions area by area, and choose for deciding and entering whether it reaches anyone they act for or only their own teams. A role can be changed, and deleted once nobody holds it. The four built-in roles stay as they are and can't be changed, and Admin can't be copied. Roles are off in a demo.
+- **Giving roles.** Settings → Users offers the organization's own roles beside the built-in ones, and a role's page can give it to several people at once, each checked as if given one by one. Giving in bulk never gives Admin and leaves admins out. **New people's role**, linked from Settings → Roles, sets the role people invited from People get: Agent unless changed.
+- **Widening a role takes your code, and every admin hears of it.** Adding a permission to a role people hold, widening its reach, or giving a role to several people at once asks the admin for their two-step code (not under required SSO, as for making someone an admin), and emails every admin what changed and how many people it reaches. Every change to a role is in the audit trail.
+- **When a role loses API tokens or AI assistants, its people are told.** If a role no longer allows API tokens or connecting AI assistants, its holders' tokens and assistant connections stop working, and each person who had one gets an email saying so.
+- **Who decides, with roles of your own.** Once a role of the organization's own decides time off, swaps or exceptions, **Settings → Organization** labels its "Who decides" settings as the built-in Supervisor's and names the other roles that decide, and the notes on requests name them too.
+- **Roles are now kept as records.** Each person's role is a row in the list of roles rather than a word on their account. The upgrade moves every account over and checks before finishing that each person's role is what it was. For anyone on the four built-in roles nothing changes, apart from the two points below, and tests check every page, API endpoint and assistant tool for each role, one route at a time.
+- **When your role can't do something, Erlangly says which permission is missing.** Instead of "Only planners can do that", a page, the API and AI assistants now say, for example, "Your role, Agent, can't see forecasts: ask an admin for a role that can." Scripts that read the API's 403 message will see the new wording.
+- **AI assistants only see the tools their person can use.** A Supervisor's assistant was offered the tools to approve and reject time off even where only planners decide it, and those calls always failed. It no longer lists them. Connecting an assistant at /mcp now needs a role that allows AI assistants (all four built-in roles do).
+- **A forecast's "(change)" link shows only to people who can open its line's settings.** Supervisors saw it, but it always turned them away.
+- **The API says what your role allows.** `/api/v1/me` and the assistants' `whoami` add `role_name` and `permissions`. Minutes in adherence in `/api/v1/hours` and `get_hours` show only to roles that can see adherence, and everyone keeps their own.
+- **The full export has a roles.csv.** In the export from **Settings → Export**, users.csv now gives each person's `role_id`, a row in the new roles.csv, instead of the role's name. The export's README explains it.
+
+## 0.8.376 (2026-11-30)
+- **Custom roles: every check now asks the permissions.** Every page, menu, link, button, search, API endpoint and AI assistant tool now asks for the permission it needs, from the list in **Settings → Roles**, instead of asking whether someone is an admin, planner, supervisor or agent. Who's told of what, who decides requests and what each person's token reaches work the same way. Nothing changes for anyone: each of the four roles holds exactly what it could do before, and tests check every page, endpoint and tool for each role. It's the groundwork for roles an admin builds from those permissions.
+- **Email works with Security set to TLS (port 465).** With **Settings → Email** set to TLS, every email failed: invitations, notifications, the test email and client reports. It now sends. STARTTLS and no security work as before.
+- **Background errors are written to the log.** When planned publishing, a planned line move, ending a leaver's access or drafting a client's weekly report failed for one item, Erlangly carried on with the rest but recorded the failure nowhere. Each one now goes to the log, with what it was working on.
+
 ## 0.8.375 (2026-11-30)
 - **Security: a crafted WebSocket connection can no longer crash Erlangly.** Erlangly's live updates (the wallboard, Intraday and the notification bell) use websocket-driver to talk to browsers. In every earlier release, anyone who could reach your Erlangly's address could, without signing in, open an old-style (draft75 or draft76) WebSocket connection and send a few bytes that crashed the server or made it repeat messages (GHSA-pf93-24xc-xgxc, rated critical). Erlangly now uses websocket-driver 0.9.1, which fixes the parser and turns those old protocols off. Browsers don't use them, so live updates work as before. Upgrade with `erlangly upgrade`.
 

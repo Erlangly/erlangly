@@ -60,6 +60,8 @@ erlangly timeoff             Time off waiting for a decision (approve|decline ID
 
 Settings live in `/etc/erlangly/erlangly.conf`. Run `erlangly restart` after changing them.
 
+**Web processes.** A new install runs as many web processes as the server suits (`ERLANGLY_WEB_PROCESSES=auto`): one for each processor core, but no more than about one for each 2 GB of memory (and at most 8), so a server of 2 cores and 2 GB runs one, and one of 4 cores and 8 GB runs four. More serve a big floor's wallboards and pages faster; each takes about half a gigabyte of memory once it's busy. A number from 1 to 32 sets it instead (left empty, it's one). An install from before `auto` was the default keeps what its settings say (one, if the line is empty or missing): to switch, change the line to `ERLANGLY_WEB_PROCESSES=auto` and run `erlangly restart`. With Docker Compose, it's `WEB_CONCURRENCY`: the compose.yml we ship sets it to `auto`, and one if it's left out, so a compose file from before keeps one until you add `WEB_CONCURRENCY: "auto"` under `environment:`.
+
 ## Your data
 
 Everything Erlangly stores lives in one Docker volume named `erlangly`: the databases, uploaded files and the secret key. Nothing leaves your server unless you set it up to:
@@ -82,7 +84,7 @@ LITESTREAM_SECRET_ACCESS_KEY=…
 
 Once Erlangly is running with them (after installing, `erlangly restart` or `erlangly upgrade`), the `erlangly` command adds a copy of Erlangly's secret key to the same file (`ERLANGLY_SECRET_KEY`), which the passwords and secrets saved in Erlangly are encrypted with. Keep a copy of the whole file somewhere other than the server, as safe as your backups: with it, anyone can read the copies in your bucket and the passwords and secrets saved in them.
 
-If you lose the server, put your copy at `/etc/erlangly/erlangly.conf` on a new one and install there: Erlangly restores the data from the copy on its first start, and carries on as before. Without the secret key, everyone signs in again and an admin enters the mail server password, the single sign-on client secret and each ACD connection's secret again (Settings → System lists them; see [erlangly.com/docs/running](https://erlangly.com/docs/running)).
+If you lose the server, put your copy at `/etc/erlangly/erlangly.conf` on a new one and install there: Erlangly restores the data from the copy on its first start, and carries on as before. The install restores the data before Erlangly starts, which takes a few minutes for a large database. Never start the old server again with the same settings file while the new one runs, because both would write to the same copy: turn the old one off for good, or remove its Litestream lines first. Without the secret key, everyone signs in again and an admin enters the mail server password, the single sign-on client secret and each ACD connection's secret again (Settings → System lists them; see [erlangly.com/docs/running](https://erlangly.com/docs/running)).
 
 **Monitoring.** Point an uptime checker at `https://your-address/up` (200 once Erlangly is running), and at `/up?deep=1` (503 while Settings → System lists something that needs looking at; the activation notice of an install from before activation only in its last 3 days, and background jobs cut short when the server stopped not at all). On the server, `erlangly status` exits with 1 when Erlangly isn't up or something needs looking at, for cron or your monitoring agent.
 
