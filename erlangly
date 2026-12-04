@@ -91,6 +91,7 @@ Usage: erlangly <command>
 
 Settings: $CONF (TLS_DOMAIN, ERLANGLY_URL, TRUSTED_PROXIES, ERLANGLY_HTTP_PORT, ERLANGLY_IMAGE,
           LITESTREAM_REPLICA_URL, LITESTREAM_ACCESS_KEY_ID, LITESTREAM_SECRET_ACCESS_KEY,
+          LITESTREAM_AZURE_ACCOUNT_KEY, LITESTREAM_AZURE_SAS_TOKEN,
           ERLANGLY_DAILY_BACKUPS, ERLANGLY_WEEKLY_BACKUPS, ERLANGLY_WEB_PROCESSES, WEBHOOK_PRIVATE_RANGES, WEBHOOK_CA_FILE,
           DEMO, DEMO_NOTE)
 USAGE
@@ -135,14 +136,19 @@ licence_agreement() { echo "Erlangly is licensed under its license agreement: ht
 
 # Reads the settings file as KEY=value lines (it's never run as a script), keeping only known keys.
 load_settings() {
-  local key value
+  local line key value
   if [ -f "$CONF" ]; then
-    while IFS='=' read -r key value; do
+    # Split at the first = by hand: read with IFS='=' drops a value's last = when it ends in just one, as a key can.
+    # A last line without a newline counts too (some editors save it so): skipped, it went when the file was written again.
+    while IFS= read -r line || [ -n "$line" ]; do
+      key=${line%%=*} value=${line#*=}
+      [ "$key" != "$line" ] || continue
       case "$key" in
         # Not ERLANGLY_TAG: a version named when installing was for that install, and saving it made every
         # later `erlangly upgrade` reinstall it (installs from before 0.8.33 still have it in their settings).
         ERLANGLY_IMAGE | ERLANGLY_HTTP_PORT | ERLANGLY_HTTPS_PORT | TLS_DOMAIN | ERLANGLY_URL | TRUSTED_PROXIES | \
           LITESTREAM_REPLICA_URL | LITESTREAM_ACCESS_KEY_ID | LITESTREAM_SECRET_ACCESS_KEY | \
+          LITESTREAM_AZURE_ACCOUNT_KEY | LITESTREAM_AZURE_SAS_TOKEN | \
           ERLANGLY_DAILY_BACKUPS | ERLANGLY_WEEKLY_BACKUPS | ERLANGLY_SECRET_KEY | WEBHOOK_PRIVATE_RANGES | WEBHOOK_CA_FILE | \
           ERLANGLY_WEB_PROCESSES | DEMO | DEMO_NOTE) printf -v "$key" '%s' "$value" ;;
       esac
@@ -159,6 +165,8 @@ load_settings() {
   LITESTREAM_REPLICA_URL=${LITESTREAM_REPLICA_URL:-}
   LITESTREAM_ACCESS_KEY_ID=${LITESTREAM_ACCESS_KEY_ID:-}
   LITESTREAM_SECRET_ACCESS_KEY=${LITESTREAM_SECRET_ACCESS_KEY:-}
+  LITESTREAM_AZURE_ACCOUNT_KEY=${LITESTREAM_AZURE_ACCOUNT_KEY:-}
+  LITESTREAM_AZURE_SAS_TOKEN=${LITESTREAM_AZURE_SAS_TOKEN:-}
   ERLANGLY_DAILY_BACKUPS=${ERLANGLY_DAILY_BACKUPS:-}
   ERLANGLY_WEEKLY_BACKUPS=${ERLANGLY_WEEKLY_BACKUPS:-}
   ERLANGLY_WEB_PROCESSES=${ERLANGLY_WEB_PROCESSES:-}
@@ -181,9 +189,15 @@ check_settings() {
   for proxy in "${proxies[@]}"; do
     proxy_address "$proxy" || fail "TRUSTED_PROXIES should be your proxy's address, like 192.168.1.10 (several separated by commas), not: $proxy"
   done
-  [[ -z "$LITESTREAM_REPLICA_URL" || "$LITESTREAM_REPLICA_URL" =~ ^s3://[A-Za-z0-9._/?=\&:-]+$ ]] ||
-    fail "LITESTREAM_REPLICA_URL should be an S3 bucket and path, like s3://my-bucket/erlangly?endpoint=tor1.digitaloceanspaces.com"
+  # An S3 bucket, or an Azure storage account's container: a storage account's name is 3 to 24 lowercase letters and
+  # digits, a container's 3 to 63 of them and hyphens (Litestream's abs://ACCOUNT@CONTAINER/PATH). Not ?endpoint= for
+  # Azure: Litestream reads that from an S3 address only, so an Azure one would go to ACCOUNT.blob.core.windows.net anyway.
+  [[ -z "$LITESTREAM_REPLICA_URL" || "$LITESTREAM_REPLICA_URL" =~ ^s3://[A-Za-z0-9._/?=\&:-]+$ ||
+    "$LITESTREAM_REPLICA_URL" =~ ^abs://[a-z0-9]{3,24}@[a-z0-9][a-z0-9-]{2,62}(/[A-Za-z0-9._/-]*)?$ ]] ||
+    fail "LITESTREAM_REPLICA_URL should be an S3 bucket and path, like s3://my-bucket/erlangly?endpoint=tor1.digitaloceanspaces.com, or an Azure storage account and container, like abs://mystorageaccount@erlangly/backups"
   [[ "$LITESTREAM_ACCESS_KEY_ID$LITESTREAM_SECRET_ACCESS_KEY" =~ ^[A-Za-z0-9/+=_-]*$ ]] || fail "the Litestream access keys have characters keys don't use"
+  [[ "$LITESTREAM_AZURE_ACCOUNT_KEY" =~ ^[A-Za-z0-9/+=]*$ ]] || fail "LITESTREAM_AZURE_ACCOUNT_KEY should be one of the storage account's access keys, as Azure shows it"
+  [[ "$LITESTREAM_AZURE_SAS_TOKEN" =~ ^\??[A-Za-z0-9%\&=:.,_+/-]*$ ]] || fail "LITESTREAM_AZURE_SAS_TOKEN should be a SAS token for the container, as Azure shows it (sv=…&sig=…)"
   [[ "$ERLANGLY_DAILY_BACKUPS" =~ ^([1-9][0-9]{0,2})?$ ]] || fail "ERLANGLY_DAILY_BACKUPS should be how many days to keep a nightly backup for, from 1 to 999 (7 if it's empty)"
   [[ "$ERLANGLY_WEEKLY_BACKUPS" =~ ^([0-9]{1,3})?$ ]] || fail "ERLANGLY_WEEKLY_BACKUPS should be how many weeks to keep one nightly backup a week for, from 0 to 999 (4 if it's empty)"
   [[ "$ERLANGLY_WEB_PROCESSES" =~ ^([1-9]|[12][0-9]|3[0-2]|auto)?$ ]] || fail "ERLANGLY_WEB_PROCESSES should be how many web processes Erlangly runs, from 1 to 32, or auto for one for each processor core as memory allows (one if it's empty)"
@@ -230,7 +244,8 @@ TLS_DOMAIN=$TLS_DOMAIN
 ERLANGLY_URL=$ERLANGLY_URL
 # That proxy's address, when it runs on another machine (like 192.168.1.10), so people's own addresses count.
 TRUSTED_PROXIES=$TRUSTED_PROXIES
-# Off-server copies of the database with Litestream (optional): an S3 bucket and its keys.
+# Off-server copies of the database with Litestream (optional): an S3 bucket and its keys, or an Azure storage account's
+# container (abs://ACCOUNT@CONTAINER/PATH).
 LITESTREAM_REPLICA_URL=$LITESTREAM_REPLICA_URL
 LITESTREAM_ACCESS_KEY_ID=$LITESTREAM_ACCESS_KEY_ID
 LITESTREAM_SECRET_ACCESS_KEY=$LITESTREAM_SECRET_ACCESS_KEY
@@ -247,6 +262,14 @@ ERLANGLY_WEB_PROCESSES=$ERLANGLY_WEB_PROCESSES
 WEBHOOK_PRIVATE_RANGES=$WEBHOOK_PRIVATE_RANGES
 WEBHOOK_CA_FILE=$WEBHOOK_CA_FILE
 SETTINGS
+  if [[ "$LITESTREAM_REPLICA_URL" == abs://* || -n "$LITESTREAM_AZURE_ACCOUNT_KEY$LITESTREAM_AZURE_SAS_TOKEN" ]]; then
+    cat <<SETTINGS
+# For Azure Blob Storage: one of the storage account's access keys, or a SAS token for the container; or neither, for
+# this server's managed identity (an Azure virtual machine's, with Storage Blob Data Contributor on the container).
+LITESTREAM_AZURE_ACCOUNT_KEY=$LITESTREAM_AZURE_ACCOUNT_KEY
+LITESTREAM_AZURE_SAS_TOKEN=$LITESTREAM_AZURE_SAS_TOKEN
+SETTINGS
+  fi &&
   if [ -n "$ERLANGLY_SECRET_KEY" ]; then
     cat <<SETTINGS
 # A copy of the secret key in Erlangly's data, which the mail, sign-in and ACD secrets saved in it are encrypted
@@ -390,8 +413,9 @@ start_container() {
   fi
   # Passed by name, so the keys never show in the list of running processes.
   if [ -n "$LITESTREAM_REPLICA_URL" ]; then
-    export LITESTREAM_REPLICA_URL LITESTREAM_ACCESS_KEY_ID LITESTREAM_SECRET_ACCESS_KEY
-    litestream=(-e LITESTREAM_REPLICA_URL -e LITESTREAM_ACCESS_KEY_ID -e LITESTREAM_SECRET_ACCESS_KEY)
+    export LITESTREAM_REPLICA_URL LITESTREAM_ACCESS_KEY_ID LITESTREAM_SECRET_ACCESS_KEY LITESTREAM_AZURE_ACCOUNT_KEY LITESTREAM_AZURE_SAS_TOKEN
+    litestream=(-e LITESTREAM_REPLICA_URL -e LITESTREAM_ACCESS_KEY_ID -e LITESTREAM_SECRET_ACCESS_KEY
+      -e LITESTREAM_AZURE_ACCOUNT_KEY -e LITESTREAM_AZURE_SAS_TOKEN)
   fi
   [ -z "${ERLANGLY_DAILY_BACKUPS:-}" ] || backups+=(-e "ERLANGLY_DAILY_BACKUPS=$ERLANGLY_DAILY_BACKUPS")
   [ -z "${ERLANGLY_WEEKLY_BACKUPS:-}" ] || backups+=(-e "ERLANGLY_WEEKLY_BACKUPS=$ERLANGLY_WEEKLY_BACKUPS")
@@ -509,6 +533,16 @@ up() { docker exec "$CONTAINER" curl -fsS -o /dev/null http://localhost:3000/up 
 # Is a new version snapshotting and migrating the data? (bin/docker-entrypoint marks it.)
 upgrading() { docker exec "$CONTAINER" test -e storage/upgrading > /dev/null 2>&1; }
 
+# What lets Litestream read and write the copy: its keys in the settings, or on Azure without them, the server's
+# managed identity.
+litestream_access() {
+  if [[ "$LITESTREAM_REPLICA_URL" == abs://* && -z "$LITESTREAM_AZURE_ACCOUNT_KEY$LITESTREAM_AZURE_SAS_TOKEN" ]]; then
+    echo "this server's managed identity has Storage Blob Data Contributor on the container"
+  else
+    echo "the Litestream keys in $CONF are right"
+  fi
+}
+
 # Is a first start with no data of its own restoring it from the Litestream copy? (bin/docker-entrypoint marks it.)
 restoring() { docker exec "$CONTAINER" test -e storage/restoring > /dev/null 2>&1; }
 
@@ -534,7 +568,7 @@ wait_until_up() {
       [ -n "$restore" ] || { restore=$SECONDS waited=$SECONDS; say "Restoring your data from your Litestream copy…"; }
       started=$SECONDS
       if (( SECONDS - restore >= 1800 )); then
-        fail "the restore from your Litestream copy is still going after 30 minutes. Check that this server can reach ${LITESTREAM_REPLICA_URL%%\?*} and that the Litestream keys in $CONF are right: \`erlangly logs\` shows what Litestream says. If it's still copying, Erlangly carries on and starts once it's done (\`erlangly status\` says when it's up)."
+        fail "the restore from your Litestream copy is still going after 30 minutes. Check that this server can reach ${LITESTREAM_REPLICA_URL%%\?*} and that $(litestream_access): \`erlangly logs\` shows what Litestream says. If it's still copying, Erlangly carries on and starts once it's done (\`erlangly status\` says when it's up)."
       fi
       (( SECONDS - waited < 30 )) || { waited=$SECONDS size=$(restored_so_far); say "Still restoring${size:+: $size so far}…"; }
     fi
@@ -1190,7 +1224,7 @@ case "${1:-}" in
   *) printf 'erlangly: there'"'"'s no command "%s"\n\n' "$1" >&2; usage >&2; exit 1 ;;
 esac
 
-[ "$(id -u)" -eq 0 ] || exec sudo --preserve-env=LITESTREAM_REPLICA_URL,LITESTREAM_ACCESS_KEY_ID,LITESTREAM_SECRET_ACCESS_KEY,ERLANGLY_SOURCE,ERLANGLY_IMAGE_TAR,ERLANGLY_REGISTRY_USER,ERLANGLY_REGISTRY_TOKEN,ERLANGLY_URL,TRUSTED_PROXIES,ERLANGLY_IMAGE,ERLANGLY_TAG,ERLANGLY_HTTP_PORT,ERLANGLY_HTTPS_PORT,TLS_DOMAIN,ERLANGLY_DAILY_BACKUPS,ERLANGLY_WEEKLY_BACKUPS,ERLANGLY_WEB_PROCESSES,ERLANGLY_INSTALL_STARTED "$0" "$@"
+[ "$(id -u)" -eq 0 ] || exec sudo --preserve-env=LITESTREAM_REPLICA_URL,LITESTREAM_ACCESS_KEY_ID,LITESTREAM_SECRET_ACCESS_KEY,LITESTREAM_AZURE_ACCOUNT_KEY,LITESTREAM_AZURE_SAS_TOKEN,ERLANGLY_SOURCE,ERLANGLY_IMAGE_TAR,ERLANGLY_REGISTRY_USER,ERLANGLY_REGISTRY_TOKEN,ERLANGLY_URL,TRUSTED_PROXIES,ERLANGLY_IMAGE,ERLANGLY_TAG,ERLANGLY_HTTP_PORT,ERLANGLY_HTTPS_PORT,TLS_DOMAIN,ERLANGLY_DAILY_BACKUPS,ERLANGLY_WEEKLY_BACKUPS,ERLANGLY_WEB_PROCESSES,ERLANGLY_INSTALL_STARTED "$0" "$@"
 load_settings
 # Every command from here runs Docker. Without it, the first docker call failed with a message that
 # sent you the wrong way ("If the image is private…").

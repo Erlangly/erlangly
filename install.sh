@@ -17,6 +17,8 @@
 #   ERLANGLY_REGISTRY_USER/_TOKEN  sign in to a private registry first (read-only token)
 #   LITESTREAM_REPLICA_URL=s3://bucket/path  copy the database off the server as it changes, with
 #     LITESTREAM_ACCESS_KEY_ID/_SECRET_ACCESS_KEY; a new server restores from it on first start
+#   LITESTREAM_REPLICA_URL=abs://account@container/path  the same to Azure Blob Storage, with
+#     LITESTREAM_AZURE_ACCOUNT_KEY or _SAS_TOKEN, or neither for the server's managed identity
 #   ERLANGLY_SOURCE=url          where to fetch the `erlangly` command and the list of releases from
 #                                (default https://get.erlangly.com)
 set -eu
@@ -103,7 +105,7 @@ main() {
   rm -f "$cli"
 
   if [ -n "$sudo" ]; then
-    exec sudo --preserve-env=LITESTREAM_REPLICA_URL,LITESTREAM_ACCESS_KEY_ID,LITESTREAM_SECRET_ACCESS_KEY,ERLANGLY_SOURCE,ERLANGLY_INSTALL_STARTED,ERLANGLY_IMAGE_TAR,ERLANGLY_REGISTRY_USER,ERLANGLY_REGISTRY_TOKEN,ERLANGLY_IMAGE,ERLANGLY_TAG,ERLANGLY_HTTP_PORT,ERLANGLY_HTTPS_PORT,TLS_DOMAIN,ERLANGLY_URL,TRUSTED_PROXIES,ERLANGLY_DAILY_BACKUPS,ERLANGLY_WEEKLY_BACKUPS,ERLANGLY_WEB_PROCESSES \
+    exec sudo --preserve-env=LITESTREAM_REPLICA_URL,LITESTREAM_ACCESS_KEY_ID,LITESTREAM_SECRET_ACCESS_KEY,LITESTREAM_AZURE_ACCOUNT_KEY,LITESTREAM_AZURE_SAS_TOKEN,ERLANGLY_SOURCE,ERLANGLY_INSTALL_STARTED,ERLANGLY_IMAGE_TAR,ERLANGLY_REGISTRY_USER,ERLANGLY_REGISTRY_TOKEN,ERLANGLY_IMAGE,ERLANGLY_TAG,ERLANGLY_HTTP_PORT,ERLANGLY_HTTPS_PORT,TLS_DOMAIN,ERLANGLY_URL,TRUSTED_PROXIES,ERLANGLY_DAILY_BACKUPS,ERLANGLY_WEEKLY_BACKUPS,ERLANGLY_WEB_PROCESSES \
       /usr/local/bin/erlangly install
   fi
   exec /usr/local/bin/erlangly install

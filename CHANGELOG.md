@@ -1,5 +1,24 @@
 # Changes
 
+## 0.8.399 (2026-12-04)
+- **Copies off the server to Azure Blob Storage.** Litestream can now copy every change to the database to an Azure storage account's container, as well as to S3-compatible storage: `LITESTREAM_REPLICA_URL=abs://ACCOUNT@CONTAINER/PATH` in `/etc/erlangly/erlangly.conf`, with one of the account's access keys (`LITESTREAM_AZURE_ACCOUNT_KEY`) or a SAS token for the container (`LITESTREAM_AZURE_SAS_TOKEN`). On an Azure virtual machine you can leave both out: give the machine a managed identity with the Storage Blob Data Contributor role on the container, and no key is kept on the server. As with S3, only Litestream gets the key, and a new server given the settings file restores from the copy on its first start. Running Erlangly, in the docs, shows how, and the health summary names the container and what signs in to it when copies stop.
+- **Settings are read as written.** Reading the settings file, the `erlangly` command dropped the last "=" of a setting that ended in just one, as some storage keys do, and skipped a last line with no newline after it (some editors save files that way), which then went from the file when it was written again. It reads both whole now.
+
+## 0.8.398 (2026-12-04)
+- **Adding a shift places its breaks and lunch.** A shift added by hand gets the breaks and lunch of the shift pattern that fits it, and then any break the law still asks for, each where the person is needed least, as Extend Shifts places them. The labor check sees them, so an 8½-hour shift with a half-hour lunch counts as 8 hours worked. Nothing is placed in the past or in the next interval. The notice says what was placed, and you can move any of them on the grid.
+
+## 0.8.397 (2026-12-04)
+- **Approved absences count as time not worked.** The labor checks and the contract-hours note on Extend Shifts leave out the time an approved exception says someone wasn't working (absent, sick, late, voluntary time off, any type that counts as off the job for adherence), paid or not, as they already did for approved time off. Training, coaching and meetings still count as work, and an exception waiting for approval counts as worked until it's approved. Payroll exports don't change.
+
+## 0.8.396 (2026-12-03)
+- **Meal-break rules are named as each law words them.** New signed rule packs for Canada (2026.12.2), the United States (2026.12.1), South Africa and Belize (2026.12.2), and Trinidad and Tobago and Barbados (2026.12.1). Ontario's rule, for example, now reads "No more than 5 hours of work in a row without a 30-minute meal break", as the Employment Standards Act says, not "within 5 hours of work". Only the names change: every rule checks what it did before.
+
+## 0.8.395 (2026-12-03)
+- **Adding a shift: find the person by typing.** The person list on Add a shift is in name order, and you can type part of a name or an employee number to narrow it, as on the time off and exception forms. It lists the same people as before: active agents of the schedule's client that you can see. The list of people an unmatched ACD agent ID could belong to is in name order too.
+
+## 0.8.394 (2026-12-03)
+- **Extending shifts counts hours worked against contracts.** The note that an extension takes someone over their contract's weekly or daily hours now counts the hours they work, leaving out unpaid lunches and breaks, including one the extension adds, as the overtime check and schedule generation do. Before, it counted whole shifts, so 41.5 hours worked read as 44.5.
+
 ## 0.8.393 (2026-12-03)
 - **Security: Rack 3.2.9.** Rack 3.2.8 let a crafted file upload use up the server's processor (GHSA-58mf-c3jj-277p, rated high). This release has the fixed version.
 - **Rebuilding a lost server waits for your data.** Installing on a new server with your old settings file restores Erlangly's data from your Litestream copy before it starts, which takes a few minutes for a large database. The installer now says it's restoring and shows how far it's got, instead of giving up after two minutes and saying Erlangly didn't start. The guide also says to keep the old server off once the new one runs, as both would write to the same copy.

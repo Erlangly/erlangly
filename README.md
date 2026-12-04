@@ -74,12 +74,19 @@ Everything Erlangly stores lives in one Docker volume named `erlangly`: the data
 
 **Backups.** Erlangly saves a copy of all its data every night, on the server, keeping one a day for the last 7 days and one a week for the 4 weeks before those (`ERLANGLY_DAILY_BACKUPS` and `ERLANGLY_WEEKLY_BACKUPS` in `/etc/erlangly/erlangly.conf` change that). Those protect against mistakes and bad upgrades. To protect against losing the server, copy backups somewhere else too: `erlangly backup` writes one to `/var/backups/erlangly`, ready for your usual off-site backups.
 
-**Copies off the server.** Erlangly can copy every change to its database to S3-compatible storage (AWS S3, DigitalOcean Spaces, Cloudflare R2, Backblaze B2…) as it happens, with [Litestream](https://litestream.io). Add these to `/etc/erlangly/erlangly.conf` and run `erlangly restart`:
+**Copies off the server.** Erlangly can copy every change to its database to S3-compatible storage (AWS S3, DigitalOcean Spaces, Cloudflare R2, Backblaze B2…) or Azure Blob Storage as it happens, with [Litestream](https://litestream.io). Add these to `/etc/erlangly/erlangly.conf` and run `erlangly restart`:
 
 ```
 LITESTREAM_REPLICA_URL=s3://my-bucket/erlangly?endpoint=tor1.digitaloceanspaces.com
 LITESTREAM_ACCESS_KEY_ID=…
 LITESTREAM_SECRET_ACCESS_KEY=…
+```
+
+On Azure, name the storage account and its container instead, with one of the account's access keys or a SAS token for the container (`LITESTREAM_AZURE_SAS_TOKEN`). On an Azure virtual machine, leave both out and give the machine a managed identity with the Storage Blob Data Contributor role on the container: no key is kept on the server.
+
+```
+LITESTREAM_REPLICA_URL=abs://mystorageaccount@erlangly/backups
+LITESTREAM_AZURE_ACCOUNT_KEY=…
 ```
 
 Once Erlangly is running with them (after installing, `erlangly restart` or `erlangly upgrade`), the `erlangly` command adds a copy of Erlangly's secret key to the same file (`ERLANGLY_SECRET_KEY`), which the passwords and secrets saved in Erlangly are encrypted with. Keep a copy of the whole file somewhere other than the server, as safe as your backups: with it, anyone can read the copies in your bucket and the passwords and secrets saved in them.
