@@ -185,7 +185,7 @@ Erlangly's compiled core is written in Rust and built from these crates (its Car
 | serde | 1.0.229 | MIT OR Apache-2.0 | compiled in |
 | serde_core | 1.0.229 | MIT OR Apache-2.0 | compiled in |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 | compiled in |
-| serde_json | 1.0.151 | MIT OR Apache-2.0 | compiled in |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | compiled in |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 | compiled in |
 | shell-words | 1.1.1 | MIT/Apache-2.0 | to build it |
 | shlex | 1.3.0 | MIT OR Apache-2.0 | to build it |
@@ -6186,7 +6186,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-For curve25519-dalek-derive 0.1.1, itoa 1.0.18, proc-macro2 1.0.107, quote 1.0.47, seq-macro 0.3.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.151, syn 2.0.119, syn 3.0.6, unicode-ident 1.0.26 and zmij 1.0.23:
+For curve25519-dalek-derive 0.1.1, itoa 1.0.18, proc-macro2 1.0.107, quote 1.0.47, seq-macro 0.3.6, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.157, syn 2.0.119, syn 3.0.6, unicode-ident 1.0.26 and zmij 1.0.23:
 
 ```text
 Permission is hereby granted, free of charge, to any

@@ -20,6 +20,8 @@ services:
     cap_drop:
       - ALL
     security_opt:
+      # Docker from Ubuntu's snap store can't start a container with this ("operation not permitted"): there, leave it
+      # out, as `erlangly install` does. Erlangly still has no Linux capabilities.
       - no-new-privileges:true
     ports:
       - "80:80"

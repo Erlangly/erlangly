@@ -1,5 +1,12 @@
 # Changes
 
+## 0.8.413 (2026-12-07)
+- **Erlangly runs on Docker from Ubuntu's snap store again.** Since 0.8.404 the `erlangly` command has started Erlangly's containers with no-new-privileges, and Docker from the snap can't start a container with it, so an upgrade stopped at its first step, changing nothing, and a restart, rollback, restore or install couldn't start Erlangly. Where Docker can't, the command now runs them without it, still with no Linux capabilities, and says so. The `compose.yml` we ship says to leave the option out there.
+
+## 0.8.412 (2026-12-07)
+- **A person's exceptions can't overlap.** An exception that's recorded, reported, changed or approved can't share time with another of the same person's that's approved or waiting. One that ends as the other starts is fine, and declined ones don't count. The message names the other exception and the time they'd share, so the times can be changed, or the other one changed or removed first. Exceptions that overlapped before this stay as they were and count as they always have: the Exceptions page says how many pairs there are, and See which lists them for the supervisors who can decide either one. The upgrade writes their number to its log.
+- **The JSON library in Erlangly's core is updated** to serde_json 1.0.157. Two advisories published on Dec 6 don't affect Erlangly: both need a feature of the library that Erlangly doesn't turn on.
+
 ## 0.8.411 (2026-12-07)
 - **A connection that agent-state files were uploaded through says it can't be removed.** Each file uploaded through a connection stays linked to it, whether previewed, imported or undone, so the connection can't be removed. Its page no longer offers Remove then, and says why; Switch off stops it sending anything. Asking to remove one used to end in an error page, with nothing changed.
 - **The agent-state and volume APIs answer malformed requests instead of failing.** An event or interval that isn't a JSON object gets its own answer, saying it must be one: in an agent-state batch, the other events are handled as usual, while volumes stay all or nothing, with each problem listed by its place. A list sent as something else, like a lone event, is refused with a 400 that shows the shape, `{ "events": [ … ] }` or `{ "intervals": [ … ] }`. An event that isn't an object used to fail its whole batch with a server error.

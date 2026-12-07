@@ -8,7 +8,7 @@ umask 077 # backups and settings hold secrets: nobody else on the server may rea
 # bin/ci fails until it is (test/lib/command_serial_test.rb). update_self never replaces the command with a copy whose
 # number is lower, or that has none, so get.erlangly.com can't hand an install an older copy, properly signed as it is
 # (our own security assessment, against OWASP ASVS level 2).
-COMMAND_SERIAL=2
+COMMAND_SERIAL=3
 
 CONF=${ERLANGLY_CONF:-/etc/erlangly/erlangly.conf}
 WEBHOOK_CA_COPY=${CONF%/*}/webhook-ca.pem # where `erlangly webhooks ca` keeps the certificate the container reads
@@ -21,6 +21,7 @@ NETWORK=erlangly
 # capabilities and can't gain any (our own security assessment, against OWASP ASVS level 2). None needs one: each runs
 # as the image's own user (uid 1000), and Docker lets any user take ports 80 and 443 inside a container (Docker 20.10
 # and later). No memory or process limits: a number picked here could stop a big floor's install (Serge, 2026-12-06).
+# Where Docker can't start a container with no-new-privileges, they run without it (lock_down).
 LOCKED_DOWN=(--cap-drop ALL --security-opt no-new-privileges:true)
 IPV6_CONF=/proc/sys/net/ipv6/conf
 BACKUPS=/var/backups/erlangly
@@ -459,6 +460,28 @@ learns_ipv6_from_its_router() {
   return 1
 }
 
+# Docker from Ubuntu's snap store can't start a program in a container with no-new-privileges: each fails with "operation
+# not permitted", as AppArmor keeps Docker's own snap profile from handing the program on to the container's (Docker 29.10
+# from the snap, on our staging server, 2026-12-07). So each command, before its first container, starts one locked down
+# from the image $1, doing nothing. Where only no-new-privileges stops it, the containers run without it, still with no
+# Linux capabilities, and the command says so. Anything else that stops it leaves the lock-down whole, for the container
+# itself to say what's wrong.
+lock_down() {
+  local image=$1 whole=("${LOCKED_DOWN[@]}")
+  [ -z "${lock_down_checked:-}" ] || return 0
+  lock_down_checked=1
+  starts_locked_down "$image" && return 0
+  LOCKED_DOWN=(--cap-drop ALL)
+  if starts_locked_down "$image"; then
+    echo "Note: Docker here can't start a container with no-new-privileges (as Docker from Ubuntu's snap store can't), so" >&2
+    echo "      Erlangly's containers run without it, still with no Linux capabilities. Docker from get.docker.com can." >&2
+  else
+    LOCKED_DOWN=("${whole[@]}")
+  fi
+}
+
+starts_locked_down() { docker run --rm "${LOCKED_DOWN[@]}" --network none --entrypoint true "$1" > /dev/null 2>&1; }
+
 # Stops Erlangly and removes its container. It stops cleanly first, within 30 seconds: requests finish, and a
 # background job still running after Solid Queue's 5 seconds (a schedule being generated, say) goes back in the
 # queue, to run again once it's up. Removing it outright killed them partway, and they were never finished.
@@ -672,6 +695,7 @@ cmd_install() {
   save_settings
   say "Downloading Erlangly…"
   fetch_image
+  lock_down erlangly:new
   # Over an earlier install's data (its container removed, its volume kept), as an upgrade would be: unless it's the
   # version that data is from.
   from=$(data_version) to=$(image_version erlangly:new)
@@ -735,6 +759,7 @@ setup_link() {
 cmd_status() {
   local state health
   state=$(docker inspect -f '{{.State.Status}}' "$CONTAINER" 2>/dev/null) || fail "Erlangly isn't installed"
+  lock_down erlangly:current
   if [ "$state" = running ]; then up && state="up" || state="running, but not answering yet"; fi
   echo "Erlangly $(image_version erlangly:current): $state"
   echo "URL:     $(url)"
@@ -774,6 +799,7 @@ data_size() {
 cmd_restart() {
   local started
   one_at_a_time "A restart"
+  lock_down erlangly:current
   started=$(date +%s.%N)
   start_container erlangly:current
   wait_until_up 120 || fail "Erlangly didn't come back up; see \`erlangly logs\`"
@@ -858,6 +884,7 @@ cmd_upgrade() {
     say "Erlangly $from is newer than the latest release ($to), so there's nothing to upgrade to. To go back to $to on purpose: erlangly upgrade $to"
     return
   fi
+  lock_down erlangly:current
   check_updates_cover "$from" "$to" upgrade
   [ -n "$force" ] || check_room_to_upgrade "$tag"
 
@@ -1139,6 +1166,7 @@ cmd_rollback() {
   done
   one_at_a_time "A rollback"
   docker image inspect erlangly:previous > /dev/null 2>&1 || fail "there's no previous version to go back to"
+  lock_down erlangly:current
   current=$(image_version erlangly:current) previous=$(image_version erlangly:previous)
   snapshot=$(snapshot_before "$current")
   if [ -n "$snapshot" ]; then
@@ -1288,6 +1316,7 @@ cmd_restore() {
   file=${1:?"Usage: erlangly restore [--copy] <backup .tar.gz>"}
   [ -s "$file" ] || fail "no backup at $file"
   one_at_a_time "A restore"
+  lock_down erlangly:current
   say "Restoring $file${copy:+ as a test copy} (Erlangly stops meanwhile)…"
   docker stop -t 30 "$CONTAINER" > /dev/null
   if ! docker run --rm -i "${LOCKED_DOWN[@]}" -v "$VOLUME:/rails/storage" --entrypoint bin/restore erlangly:current "${copy[@]}" - < "$file"; then
