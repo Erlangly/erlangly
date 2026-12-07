@@ -26,7 +26,7 @@ curl -fsSL https://get.erlangly.com | ERLANGLY_HTTP_PORT=8095 ERLANGLY_URL=https
 
 Without either, Erlangly serves plain HTTP, so passwords and API tokens cross the network unencrypted. Use that only on a trusted network.
 
-To read the installer before running it, check it against the published checksums: `curl -fsSLO https://get.erlangly.com/install.sh && curl -fsSL https://get.erlangly.com/SHA256SUMS | sha256sum -c --ignore-missing`. The `erlangly` command then downloads Erlangly by the image digest listed for each release at [get.erlangly.com/images](https://get.erlangly.com/images), never just by its tag.
+To read the installer before running it, check it against the published checksums: `curl -fsSLO https://get.erlangly.com/install.sh && curl -fsSL https://get.erlangly.com/SHA256SUMS | sha256sum -c --ignore-missing`. The `erlangly` command then downloads Erlangly by the image digest listed for each release at [get.erlangly.com/images](https://get.erlangly.com/images), never just by its tag. It uses that list, and the latest version number, only when they're signed with the key that signs the command itself, so it needs openssl to check them (most servers have it; if not, `sudo apt-get install openssl`).
 
 Each release comes with a software bill of materials (SBOM) of its images, in CycloneDX format: `erlangly-<version>-amd64.cdx.json` and `erlangly-<version>-arm64.cdx.json` at get.erlangly.com, for the latest release, with their checksums in SHA256SUMS.
 
@@ -82,12 +82,14 @@ LITESTREAM_ACCESS_KEY_ID=…
 LITESTREAM_SECRET_ACCESS_KEY=…
 ```
 
-On Azure, name the storage account and its container instead, with one of the account's access keys or a SAS token for the container (`LITESTREAM_AZURE_SAS_TOKEN`). On an Azure virtual machine, leave both out and give the machine a managed identity with the Storage Blob Data Contributor role on the container: no key is kept on the server.
+On Azure, name the storage account and its container instead, with a SAS token for the container (it stops working on the expiry date you give it, so make a new one before then). On an Azure virtual machine, leave it out and give the machine a managed identity with the Storage Blob Data Contributor role on the container: no key is kept on the server.
 
 ```
 LITESTREAM_REPLICA_URL=abs://mystorageaccount@erlangly/backups
-LITESTREAM_AZURE_ACCOUNT_KEY=…
+LITESTREAM_AZURE_SAS_TOKEN=…
 ```
+
+Erlangly's own processes run without the key, but Litestream needs it and runs beside them, in the same container, so anyone who took over Erlangly could still get the key or use it (or use the server's managed identity, on Azure). So set up the storage to keep the copies safe: versioning on, a key that can't delete older versions or change the storage's settings, and older versions removed by a rule of your own, after 30 days, say. [Running Erlangly](https://erlangly.com/docs/running#safe-copies) says how for AWS S3, Backblaze B2 and Azure, and why DigitalOcean Spaces and Cloudflare R2 can't do it.
 
 Once Erlangly is running with them (after installing, `erlangly restart` or `erlangly upgrade`), the `erlangly` command adds a copy of Erlangly's secret key to the same file (`ERLANGLY_SECRET_KEY`), which the passwords and secrets saved in Erlangly are encrypted with. Keep a copy of the whole file somewhere other than the server, as safe as your backups: with it, anyone can read the copies in your bucket and the passwords and secrets saved in them.
 

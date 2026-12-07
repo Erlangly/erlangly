@@ -125,7 +125,7 @@ The gems Erlangly installs (Gemfile.lock, without the ones for development and t
 | validate_url | 1.0.15 | MIT |
 | web-push | 3.1.0 | MIT |
 | webfinger | 2.1.3 | MIT |
-| websocket-driver | 0.9.1 | Apache-2.0 |
+| websocket-driver | 0.9.2 | Apache-2.0 |
 | websocket-extensions | 0.3.0 | Apache-2.0 |
 | zeitwerk | 2.8.3 | MIT |
 
@@ -350,6 +350,15 @@ Two Go programs: Litestream copies the database off the server when you set it u
 |---|---|---|---|---|
 | Inter | 4.1 | OFL-1.1 | app/assets/fonts/inter | https://github.com/rsms/inter |
 | Lucide icons | 1.48.0 | ISC, and MIT for the icons from Feather | app/assets/images/icons | https://lucide.dev |
+
+## Data
+
+The most common passwords from real breaches, which Erlangly refuses as a new password: those of 12 characters or more in the UK National Cyber Security Centre's list of the 100,000 most used passwords in Have I Been Pwned's Pwned Passwords (PwnedPasswordsTop100k.txt, 2019), then the 10,000 most common of 12 characters or more in Pwdb's list of the million most common passwords in a billion leaked credentials (ignis-1M.txt, 2020, from github.com/ignis-sec/Pwdb-Public), each as SecLists keeps it. The first contains public sector information licensed under the Open Government Licence v3.0. Have I Been Pwned puts no licensing or attribution requirements on Pwned Passwords.
+
+| Name | Version | Licence | In the app | From |
+|---|---|---|---|---|
+| PwnedPasswordsTop100k (NCSC) | 2019 | OGL-UK-3.0, and MIT for SecLists' copy | config/common_passwords.txt | https://raw.githubusercontent.com/danielmiessler/SecLists/1a7bb9127eca9e6ff2fc0301c597fe6e16a0cb56/Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt |
+| ignis-1M (Pwdb-Public) | 2020 | MIT | config/common_passwords.txt | https://raw.githubusercontent.com/danielmiessler/SecLists/1a7bb9127eca9e6ff2fc0301c597fe6e16a0cb56/Passwords/Common-Credentials/Pwdb_top-1000000.txt |
 
 ## Licence texts
 
@@ -5841,7 +5850,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-For websocket-driver 0.9.1:
+For websocket-driver 0.9.2:
 
 ```text
 Copyright 2010-2026 James Coglan
@@ -9212,6 +9221,67 @@ airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circl
 The MIT License (MIT) (for the icons listed above)
 
 Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+For PwnedPasswordsTop100k (NCSC) 2019:
+
+```text
+Contains public sector information licensed under the Open Government Licence v3.0:
+https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+
+Source: the National Cyber Security Centre, from Have I Been Pwned's Pwned Passwords.
+```
+
+For PwnedPasswordsTop100k (NCSC) 2019 and ignis-1M (Pwdb-Public) 2020:
+
+```text
+MIT License
+
+Copyright (c) 2018 Daniel Miessler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+For ignis-1M (Pwdb-Public) 2020:
+
+```text
+MIT License
+
+Copyright (c) 2020 Ata Hakçıl
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

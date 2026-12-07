@@ -15,6 +15,12 @@ services:
     #   image: ghcr.io/erlangly/erlangly@sha256:…
     image: ghcr.io/erlangly/erlangly:latest
     restart: unless-stopped
+    # No Linux capabilities, and no way to gain any, as `erlangly install` runs it: Erlangly runs as its own user (uid 1000)
+    # and needs none, as Docker lets it take ports 80 and 443 inside the container.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "80:80"
       # - "443:443"                 # with TLS_DOMAIN below
@@ -26,6 +32,7 @@ services:
       WEB_CONCURRENCY: "auto"        # web processes serving pages: one for each processor core, but about one for each 2 GB of memory at most (and 8); or a number from 1 to 32
       # TLS_DOMAIN: wfm.example.com  # HTTPS with a Let's Encrypt certificate for this domain
       # BEHIND_HTTPS_PROXY: "1"      # or: your own HTTPS proxy is in front (see erlangly.com/docs/install)
+      # ERLANGLY_URL: https://wfm.example.com  # and the address people open through it: Erlangly answers to it and to IP addresses, no other name
       # TRUSTED_PROXIES: "192.168.1.10"  # and, if that proxy runs on another machine, its address
       # ERLANGLY_DAILY_BACKUPS: "7"   # nightly backups kept in the volume: one a day for this many days
       # ERLANGLY_WEEKLY_BACKUPS: "4"  # then one a week for this many weeks before those
