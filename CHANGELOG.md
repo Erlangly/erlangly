@@ -1,5 +1,17 @@
 # Changes
 
+## 0.8.416 (2026-12-08)
+- **Even out breaks puts breaks back in their windows after a shift is moved.** A shift you move keeps its breaks at the same clock times, which can leave them outside the windows its shift pattern gives them. **Even out breaks…** now moves each one back into its window, where it costs the least. If nothing in the window is free, the break stays, and the message after evening out says how many are left to move on the shift's page.
+- **A break placed by hand no longer holds a person's other breaks.** It stays where you put it, and their other breaks that day still even out. Before, none of that person's breaks that day moved.
+
+## 0.8.415 (2026-12-08)
+- **Security: a webhook for some clients hears of time off and exceptions only on the person's days with those clients.** When someone moves to another client or leaves, time off or an exception lying wholly on their days elsewhere now reaches that webhook as removed, as it does for someone the client's staff no longer see, and as the API already has it. Webhooks for every client are unchanged.
+- **"Extend shifts…" on a draft opens in a new tab too.** It's a link now, like the other buttons at the top of the page, so a right-click, a middle-click or a long press offers a new tab. It still takes the people you've ticked in the grid, the day and the line, also after you go back to the page.
+
+## 0.8.414 (2026-12-08)
+- **Security: someone who has moved to another client, or left, shows to your client's staff only with what's of their days with you.** Staff limited to some clients still see such a person for 90 days, and someone coming from another client from the day their new line of business is added, but only their time off, exceptions, ACD states, day pages and "What's been going on" from the days they were, or will be, with those clients. Time off or an exception wholly on other days isn't found at all; one that runs across the move shows, to read. Their own records stay theirs on every day. The People list says when they left or start, such as "Left Billing on Sep 15", instead of "None". The API and AI assistants follow the same rule.
+- **The install guide and the security page recommend keeping Erlangly off the open internet.** Keep it on your internal network, with people outside signing in with their company account before any request reaches it: Microsoft Entra application proxy on Azure, or Google Cloud's Identity-Aware Proxy with Google Workspace. The install guide says what such a sign-in has to let through: live updates at /cable, and scripts and cloud AI assistants that call with their own tokens.
+
 ## 0.8.413 (2026-12-07)
 - **Erlangly runs on Docker from Ubuntu's snap store again.** Since 0.8.404 the `erlangly` command has started Erlangly's containers with no-new-privileges, and Docker from the snap can't start a container with it, so an upgrade stopped at its first step, changing nothing, and a restart, rollback, restore or install couldn't start Erlangly. Where Docker can't, the command now runs them without it, still with no Linux capabilities, and says so. The `compose.yml` we ship says to leave the option out there.
 
