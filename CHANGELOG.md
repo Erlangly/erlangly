@@ -1,5 +1,24 @@
 # Changes
 
+## 0.8.422 (2026-12-11)
+- **Security: Litestream 0.5.20.** Litestream copies your database off the server when you set up off-server copies (`LITESTREAM_REPLICA_URL`). The image now carries Litestream 0.5.20. Its compression library no longer lets crafted compressed data tie it up (CVE-2026-116591), and it has the fix for CVE-2026-78661, in a part of a library Litestream never used. The first stopped 0.8.421's security scan, so 0.8.421 never reached staging: this release has its changes, listed under 0.8.421. Nothing outside the image can reach Litestream: it only answers Erlangly on a local socket and copies the database out, to the storage you chose.
+- **Volume history and forecast files in other intervals are fitted to your planning interval.**
+  - A file by the half hour or the hour goes into a 15-minute plan's quarter hours. Each quarter hour gets an even share of the calls and the same handle time, so it needs the agents the whole half hour or hour needs. Before, each row's calls all went into its first quarter hour and none into the next, which then seemed to need twice the agents and then none.
+  - A file by the quarter hour is added up into a 30-minute plan's half hours: the calls summed, and the handle time weighted by calls. Before, its rows at :15 and :45 were turned down.
+  - Forecast files keep the agents needed in each quarter hour, or average them over the half hour.
+  - The import preview says, line by line, how the file's rows were read. What your phone system sends through the API is unchanged.
+- **How to choose the planning interval.** The note under it, on the first setup page and in **Settings → Organization**, now says: choose 15 minutes when the average handle time is 7.5 minutes or less, and 30 when it's longer or your phone system reports every 30 minutes. The administrators guide says the same, and no longer says the sample data fixes the interval.
+- **Guides:** the imports guide says how files in other intervals are read.
+
+## 0.8.421 (2026-12-11)
+- **The sample data no longer fixes the planning interval.**
+  - With only the sample loaded, you can still change the interval in **Settings → Organization**. Erlangly loads the sample again in the new interval, without the forecasts and schedules made with it.
+  - Once there's volume history or a forecast of your own, the note under the interval names the lines whose history fixes it and how many forecasts, with links to them.
+  - On the first setup page, the note says how to choose: match how often your phone system reports, every 15 or 30 minutes, and ask your WFM team if you're not sure.
+- **Website and guides:**
+  - The install guide covers installing from the Azure Marketplace.
+  - The home page says Erlangly is in the Azure Marketplace, and the footer links to its listing.
+
 ## 0.8.420 (2026-12-10)
 - **A shift whose times you change has its breaks placed again.** When you change a shift's start or end and save it, the breaks and lunches its shift pattern placed are placed again by the pattern, as on a new shift: inside their windows, where the person is needed least on the phone, with any the pattern or labor law now asks for added. The shift's other activities, such as training or a meeting, move with it by default, keeping their place from its start. You can also have them placed again where they're needed least on the phone, or removed. Breaks placed by hand stay where they are unless you choose to have the pattern place them again. The form asks only when the shift has any. Anything under way or starting in the next interval stays put, and anything that no longer fits in the shift is removed, and you're told which.
 

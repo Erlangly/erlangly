@@ -218,7 +218,7 @@ Two Go programs: Litestream copies the database off the server when you set it u
 
 | Program | Version | Licence | Built with |
 |---|---|---|---|
-| Litestream | 0.5.18 | Apache-2.0 | go1.26.10 |
+| Litestream | 0.5.20 | Apache-2.0 | go1.26.12 |
 | Thruster | 0.1.27 | MIT | go1.27.4 |
 
 ### Litestream's Go modules
@@ -281,7 +281,7 @@ Two Go programs: Litestream copies the database off the server when you set it u
 | github.com/google/uuid | v1.6.0 | BSD-3-Clause |
 | github.com/googleapis/enterprise-certificate-proxy | v0.3.11 | Apache-2.0 |
 | github.com/googleapis/gax-go/v2 | v2.17.0 | BSD-3-Clause |
-| github.com/klauspost/compress | v1.18.7 | BSD-3-Clause, Apache-2.0, MIT |
+| github.com/klauspost/compress | v1.20.2 | BSD-3-Clause, Apache-2.0, MIT |
 | github.com/kr/fs | v0.1.0 | BSD-3-Clause |
 | github.com/kylelemons/godebug | v1.1.0 | Apache-2.0 |
 | github.com/lmittmann/tint | v1.1.3 | MIT |
@@ -304,24 +304,25 @@ Two Go programs: Litestream copies the database off the server when you set it u
 | github.com/spf13/cast | v1.7.1 | MIT |
 | github.com/spiffe/go-spiffe/v2 | v2.7.0 | Apache-2.0 |
 | github.com/studio-b12/gowebdav | v0.11.0 | BSD-3-Clause |
-| github.com/superfly/ltx | v0.5.2 | Apache-2.0 |
+| github.com/superfly/ltx | v0.5.3 | Apache-2.0 |
 | github.com/yosida95/uritemplate/v3 | v3.0.2 | BSD-3-Clause |
 | go.opentelemetry.io/auto/sdk | v1.2.1 | Apache-2.0 |
 | go.opentelemetry.io/contrib/detectors/gcp | v1.44.0 | Apache-2.0, BSD-3-Clause |
 | go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc | v0.61.0 | Apache-2.0 |
 | go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp | v0.61.0 | Apache-2.0 |
-| go.opentelemetry.io/otel | v1.45.0 | Apache-2.0, BSD-3-Clause |
-| go.opentelemetry.io/otel/metric | v1.45.0 | Apache-2.0, BSD-3-Clause |
-| go.opentelemetry.io/otel/sdk | v1.45.0 | Apache-2.0, BSD-3-Clause |
-| go.opentelemetry.io/otel/sdk/metric | v1.45.0 | Apache-2.0, BSD-3-Clause |
-| go.opentelemetry.io/otel/trace | v1.45.0 | Apache-2.0, BSD-3-Clause |
-| golang.org/x/crypto | v0.57.0 | BSD-3-Clause |
+| go.opentelemetry.io/otel | v1.47.0 | Apache-2.0, BSD-3-Clause |
+| go.opentelemetry.io/otel/log | v1.47.0 | Apache-2.0, BSD-3-Clause |
+| go.opentelemetry.io/otel/metric | v1.47.0 | Apache-2.0, BSD-3-Clause |
+| go.opentelemetry.io/otel/sdk | v1.47.0 | Apache-2.0, BSD-3-Clause |
+| go.opentelemetry.io/otel/sdk/metric | v1.47.0 | Apache-2.0, BSD-3-Clause |
+| go.opentelemetry.io/otel/trace | v1.47.0 | Apache-2.0, BSD-3-Clause |
+| golang.org/x/crypto | v0.58.0 | BSD-3-Clause |
 | golang.org/x/crypto/x509roots/fallback | v0.0.0-20260209214922-2f26647a795e | BSD-3-Clause |
-| golang.org/x/net | v0.60.0 | BSD-3-Clause |
+| golang.org/x/net | v0.62.0 | BSD-3-Clause |
 | golang.org/x/oauth2 | v0.36.0 | BSD-3-Clause |
-| golang.org/x/sync | v0.23.0 | BSD-3-Clause |
-| golang.org/x/sys | v0.48.0 | BSD-3-Clause |
-| golang.org/x/text | v0.42.0 | BSD-3-Clause |
+| golang.org/x/sync | v0.24.0 | BSD-3-Clause |
+| golang.org/x/sys | v0.49.0 | BSD-3-Clause |
+| golang.org/x/text | v0.43.0 | BSD-3-Clause |
 | golang.org/x/time | v0.14.0 | BSD-3-Clause |
 | google.golang.org/api | v0.264.0 | BSD-3-Clause |
 | google.golang.org/genproto | v0.0.0-20260128011058-8636f8732409 | Apache-2.0 |
@@ -1493,7 +1494,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-For marcel 1.2.1, Litestream 0.5.18, cel.dev/expr v0.25.2, cloud.google.com/go v0.121.6, cloud.google.com/go/auth v0.18.2, cloud.google.com/go/auth/oauth2adapt v0.2.8, cloud.google.com/go/compute/metadata v0.9.0, cloud.google.com/go/iam v1.5.3, cloud.google.com/go/monitoring v1.24.3, cloud.google.com/go/storage v1.56.0, github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.33.0, github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.53.0, github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.53.0, github.com/aliyun/alibabacloud-oss-go-sdk-v2 v1.3.0, github.com/aws/aws-sdk-go-v2 v1.41.5, github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.8, github.com/aws/aws-sdk-go-v2/config v1.32.6, github.com/aws/aws-sdk-go-v2/credentials v1.19.6, github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.18.16, github.com/aws/aws-sdk-go-v2/feature/s3/manager v1.20.18, github.com/aws/aws-sdk-go-v2/internal/configsources v1.4.21, github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.7.21, github.com/aws/aws-sdk-go-v2/internal/ini v1.8.4, github.com/aws/aws-sdk-go-v2/internal/v4a v1.4.22, github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.7, github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.9.13, github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.13.21, github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.19.21, github.com/aws/aws-sdk-go-v2/service/s3 v1.97.3, github.com/aws/aws-sdk-go-v2/service/signin v1.0.4, github.com/aws/aws-sdk-go-v2/service/sso v1.30.8, github.com/aws/aws-sdk-go-v2/service/ssooidc v1.35.12, github.com/aws/aws-sdk-go-v2/service/sts v1.41.5, github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2, github.com/envoyproxy/protoc-gen-validate v1.3.3, github.com/go-jose/go-jose/v4 v4.1.4, github.com/go-logr/stdr v1.2.2, github.com/google/s2a-go v0.1.9, github.com/googleapis/enterprise-certificate-proxy v0.3.11, github.com/kylelemons/godebug v1.1.0, github.com/nats-io/nats.go v1.44.0, github.com/nats-io/nkeys v0.4.11, github.com/nats-io/nuid v1.0.1, github.com/prometheus/client_golang v1.17.0, github.com/prometheus/client_model v0.6.2, github.com/prometheus/common v0.45.0, github.com/prometheus/procfs v0.12.0, github.com/spiffe/go-spiffe/v2 v2.7.0, github.com/superfly/ltx v0.5.2, go.opentelemetry.io/auto/sdk v1.2.1, go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.61.0, go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.61.0, google.golang.org/genproto v0.0.0-20260128011058-8636f8732409, google.golang.org/genproto/googleapis/api v0.0.0-20260526163538-3dc84a4a5aaa, google.golang.org/genproto/googleapis/rpc v0.0.0-20260526163538-3dc84a4a5aaa and google.golang.org/grpc v1.83.2:
+For marcel 1.2.1, Litestream 0.5.20, cel.dev/expr v0.25.2, cloud.google.com/go v0.121.6, cloud.google.com/go/auth v0.18.2, cloud.google.com/go/auth/oauth2adapt v0.2.8, cloud.google.com/go/compute/metadata v0.9.0, cloud.google.com/go/iam v1.5.3, cloud.google.com/go/monitoring v1.24.3, cloud.google.com/go/storage v1.56.0, github.com/GoogleCloudPlatform/opentelemetry-operations-go/detectors/gcp v1.33.0, github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.53.0, github.com/GoogleCloudPlatform/opentelemetry-operations-go/internal/resourcemapping v0.53.0, github.com/aliyun/alibabacloud-oss-go-sdk-v2 v1.3.0, github.com/aws/aws-sdk-go-v2 v1.41.5, github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.8, github.com/aws/aws-sdk-go-v2/config v1.32.6, github.com/aws/aws-sdk-go-v2/credentials v1.19.6, github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.18.16, github.com/aws/aws-sdk-go-v2/feature/s3/manager v1.20.18, github.com/aws/aws-sdk-go-v2/internal/configsources v1.4.21, github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.7.21, github.com/aws/aws-sdk-go-v2/internal/ini v1.8.4, github.com/aws/aws-sdk-go-v2/internal/v4a v1.4.22, github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.7, github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.9.13, github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.13.21, github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.19.21, github.com/aws/aws-sdk-go-v2/service/s3 v1.97.3, github.com/aws/aws-sdk-go-v2/service/signin v1.0.4, github.com/aws/aws-sdk-go-v2/service/sso v1.30.8, github.com/aws/aws-sdk-go-v2/service/ssooidc v1.35.12, github.com/aws/aws-sdk-go-v2/service/sts v1.41.5, github.com/cncf/xds/go v0.0.0-20260202195803-dba9d589def2, github.com/envoyproxy/protoc-gen-validate v1.3.3, github.com/go-jose/go-jose/v4 v4.1.4, github.com/go-logr/stdr v1.2.2, github.com/google/s2a-go v0.1.9, github.com/googleapis/enterprise-certificate-proxy v0.3.11, github.com/kylelemons/godebug v1.1.0, github.com/nats-io/nats.go v1.44.0, github.com/nats-io/nkeys v0.4.11, github.com/nats-io/nuid v1.0.1, github.com/prometheus/client_golang v1.17.0, github.com/prometheus/client_model v0.6.2, github.com/prometheus/common v0.45.0, github.com/prometheus/procfs v0.12.0, github.com/spiffe/go-spiffe/v2 v2.7.0, github.com/superfly/ltx v0.5.3, go.opentelemetry.io/auto/sdk v1.2.1, go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.61.0, go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.61.0, google.golang.org/genproto v0.0.0-20260128011058-8636f8732409, google.golang.org/genproto/googleapis/api v0.0.0-20260526163538-3dc84a4a5aaa, google.golang.org/genproto/googleapis/rpc v0.0.0-20260526163538-3dc84a4a5aaa and google.golang.org/grpc v1.83.2:
 
 ```text
 Apache License
@@ -7501,7 +7502,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-For github.com/klauspost/compress v1.18.7 and github.com/klauspost/compress v1.20.4:
+For github.com/klauspost/compress v1.20.2 and github.com/klauspost/compress v1.20.4:
 
 ```text
 Copyright (c) 2012 The Go Authors. All rights reserved.
@@ -8188,7 +8189,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-For go.opentelemetry.io/contrib/detectors/gcp v1.44.0, go.opentelemetry.io/otel v1.45.0, go.opentelemetry.io/otel/metric v1.45.0, go.opentelemetry.io/otel/sdk v1.45.0, go.opentelemetry.io/otel/sdk/metric v1.45.0 and go.opentelemetry.io/otel/trace v1.45.0:
+For go.opentelemetry.io/contrib/detectors/gcp v1.44.0, go.opentelemetry.io/otel v1.47.0, go.opentelemetry.io/otel/log v1.47.0, go.opentelemetry.io/otel/metric v1.47.0, go.opentelemetry.io/otel/sdk v1.47.0, go.opentelemetry.io/otel/sdk/metric v1.47.0 and go.opentelemetry.io/otel/trace v1.47.0:
 
 ```text
 Apache License
@@ -8424,7 +8425,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-For golang.org/x/crypto v0.57.0, golang.org/x/crypto/x509roots/fallback v0.0.0-20260209214922-2f26647a795e, golang.org/x/net v0.60.0, golang.org/x/oauth2 v0.36.0, golang.org/x/sync v0.23.0, golang.org/x/sys v0.48.0, golang.org/x/text v0.42.0, golang.org/x/time v0.14.0, golang.org/x/crypto v0.58.0, golang.org/x/net v0.62.0, golang.org/x/text v0.43.0 and Go's runtime and standard library 1.26.10, 1.27.4:
+For golang.org/x/crypto v0.58.0, golang.org/x/crypto/x509roots/fallback v0.0.0-20260209214922-2f26647a795e, golang.org/x/net v0.62.0, golang.org/x/oauth2 v0.36.0, golang.org/x/sync v0.24.0, golang.org/x/sys v0.49.0, golang.org/x/text v0.43.0, golang.org/x/time v0.14.0 and Go's runtime and standard library 1.26.12, 1.27.4:
 
 ```text
 Copyright 2009 The Go Authors.
