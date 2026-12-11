@@ -1,5 +1,21 @@
 # Changes
 
+## 0.8.420 (2026-12-10)
+- **A shift whose times you change has its breaks placed again.** When you change a shift's start or end and save it, the breaks and lunches its shift pattern placed are placed again by the pattern, as on a new shift: inside their windows, where the person is needed least on the phone, with any the pattern or labor law now asks for added. The shift's other activities, such as training or a meeting, move with it by default, keeping their place from its start. You can also have them placed again where they're needed least on the phone, or removed. Breaks placed by hand stay where they are unless you choose to have the pattern place them again. The form asks only when the shift has any. Anything under way or starting in the next interval stays put, and anything that no longer fits in the shift is removed, and you're told which.
+
+## 0.8.419 (2026-12-10)
+- **Whole shift is grayed out when there's no published shift that day.** On the form for an exception, an agent's own or one a supervisor records, the **Whole shift** box is grayed out with a note to enter the times when the person has no published shift on the day picked, on a schedule still in draft, say. It checks again as soon as you change the person or the day, so you find out before pressing Save rather than after.
+
+## 0.8.418 (2026-12-10)
+- **An agent whose exception overlaps another of theirs is told what they can do.** When an agent tells their supervisor about an exception that shares time with one they've already sent, or one their supervisor recorded for them, the message still names the other one and the time they'd share. It now asks them to pick times that don't overlap it, or, if that one is wrong, to ask their supervisor to change it, since agents can't change or remove an exception themselves. Supervisors and planners see the message they had before.
+
+## 0.8.417 (2026-12-10)
+- **Pick the days when you generate a draft.** Once a period has a schedule, **Generate a draft** asks for **From** and **To**: the start of next week to the period's last day, unless you change them. Any day from tomorrow on will do, so a draft can be for a single day, or a week from a Wednesday. It has shifts on those days only, planned around the schedule's shifts before and after them, which stay as they are: rest between shifts, days in a row, days off, the week's hours and contract limits all count them. **Use draft** then replaces exactly those days. The draft's labor rules count the shifts around it, so a problem where they meet shows before you use it, and shifts you add to it by hand start on its days too. If its first day has begun by the time you use it, Erlangly says so: generate another from tomorrow. Drafts made before this work as they did.
+- **Generation counts shifts kept elsewhere as they're paid.** Another client's shifts, and another line of business's for a draft of some lines, come off the week's hours without their unpaid breaks and lunches. Their days count in days in a row and days off together, as the labor rules check already counted them.
+- **The test suite's URI library is updated** to addressable 2.10.0, for 14 advisories published on Dec 10. Only the tests use it; nothing in Erlangly changes.
+- **Website and guides:** the scheduling film, "How scheduling works in Erlangly", has its own page on /videos and plays in Features and the scheduling guides. A long paragraph in the clients guide is split in two.
+- **Erlangly's Azure image builds for x64 and Arm.** The scripts that build a ready-to-run Ubuntu image with Erlangly on it, and test it on a fresh virtual machine, now build both. Nothing changes for an existing install.
+
 ## 0.8.416 (2026-12-08)
 - **Even out breaks puts breaks back in their windows after a shift is moved.** A shift you move keeps its breaks at the same clock times, which can leave them outside the windows its shift pattern gives them. **Even out breaks…** now moves each one back into its window, where it costs the least. If nothing in the window is free, the break stays, and the message after evening out says how many are left to move on the shift's page.
 - **A break placed by hand no longer holds a person's other breaks.** It stays where you put it, and their other breaks that day still even out. Before, none of that person's breaks that day moved.
