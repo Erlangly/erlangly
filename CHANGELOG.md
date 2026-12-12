@@ -1,5 +1,47 @@
 # Changes
 
+## 0.8.427 (2026-12-12)
+- **With Litestream on, an upgrade no longer stops Erlangly saving changes for a minute or more on a large database.** Since 0.8.422, Litestream copied the whole database again after every upgrade, and Erlangly couldn't save anything until it was done: 90 seconds on an 11 GB database, with every agent state and every change saved meanwhile failing. Litestream now starts before the upgrade touches the data, and carries on from where it stopped.
+- **The Running Erlangly guide says when Litestream still copies the whole database:** when you first turn it on, after `erlangly rollback` or `erlangly restore`, and on a new server restored from the copy. Erlangly can't save changes until it's done, so turn Litestream on at a quiet time.
+
+## 0.8.426 (2026-12-12)
+- **A line of business can plan in its own interval.**
+  - Set it on the line under **Settings → Lines of business**: 15, 30 or 60 minutes. Left blank, the line plans in its client's interval, as before. A hint beside it gives the line's own average handle time over the last 4 weeks.
+  - Everything worked out for one line follows its interval: its staffing, its forecast and Intraday, the coverage it's compared over on the schedule, the room for supervisors' activities, and line adherence intervals left blank. Pages that show several lines together use the interval they all plan in, otherwise your organization's.
+  - As with a client's, nothing locks: volume history, forecasts and schedules stay in your organization's interval, so you can set a line's interval and clear it again.
+  - Admins, and planners who see every client, can change it.
+  - API and MCP: Intraday's rows for a line, and a forecast's `planning_interval_minutes`, follow the line's interval.
+- **Saving a client's page no longer clears a planning interval shorter than your organization's.** One chosen before the organization's interval went from 15 to 30 minutes is read as 30, and now stays as it was when the page is saved.
+
+## 0.8.425 (2026-12-12)
+- **The planning interval's hint suggests 60 minutes for long calls.** On a client's page, and in **Settings → Organization** with one client, the hint now says 15 minutes suits calls of 7.5 minutes or less, 30 calls of up to 15 minutes, and 60 longer ones, and to stay shorter where contacts swing a lot from one quarter hour to the next. The administrators guide says the same, and that where shifts only start on the hour or half hour, 15 minutes mostly helps place breaks and other time off the phone.
+- **Long periods of hours, ACD time and adherence come back faster, with the same answers.** Two months of hours or ACD time from the API, and adherence on a big floor (on its page, in the weekly client report and from the API), take a quarter to a half less time, so they hold up everyone else's pages for less time.
+
+## 0.8.424 (2026-12-12)
+- **Wallboards and Intraday redraw a few at a time each minute, not all at once.**
+  - Once a minute, open wallboards and TVs, and Intraday pages while someone's missing, are drawn again so they catch shifts starting and ending. They now redraw over the minute's first 25 seconds, each at its own moment, instead of all in the same second. On a big floor that second held up everything else, your phone system's agent states included.
+  - A change still shows at once: an agent's new state, someone found missing or logging in, a shift beginning.
+
+## 0.8.423 (2026-12-12)
+- **Each client can plan in its own interval: 15, 30 or 60 minutes.**
+  - Set it on the client's page in **Settings → Clients**, or in **Settings → Organization** when you have one client. Left blank, a client plans in your organization's interval, as before.
+  - Erlangly works out the client's staffing over its interval. A half hour's or an hour's calls are shared evenly by its quarter hours, with the same handle time, so each quarter hour needs the agents the whole half hour or hour needs. Quarter hours the line is closed in keep their own.
+  - Volume history, forecasts and schedules stay in your organization's interval, so a client's interval never locks: you can try a client at 30 and change it back.
+  - A hint beside it gives the client's average handle time over the last 4 weeks: 15 minutes is usual for calls of 7.5 minutes or less, and 30 for longer ones.
+  - Admins, and planners who see every client, can change it.
+- **The forecast, Intraday and the weekly client report show a client's half hours or hours.**
+  - On the forecast and Intraday, a switch shows 15, 30 or 60 minutes. Switching only adds up: contacts summed, handle time weighted by contacts, service level from the counts, and agents on average.
+  - Forecast accuracy, and Intraday's expected service level, are worked out over the client's interval.
+  - The weekly client report's intervals, and the changes it counts, are in the client's interval.
+  - To override part of a forecast, show 15 minutes.
+- **Coverage over the client's half hour or hour.** For a client at 30 or 60, the schedule's coverage strip and figures, Intraday's short and line adherence, and the room for supervisors' activities compare the people on with the need on average over each of its intervals, over the part the line is open. 10 people and then 8, against 9 needed in each quarter hour, are covered. Each quarter hour still shows its own people and need.
+- **Line adherence intervals left blank follow the client's interval.** Service targets saved before have the interval stored: clear **Intervals of** to have them follow the client's.
+- **API and MCP:**
+  - Intraday's rows are in the client's interval. Ask for `interval=15`, `30` or `60` to choose.
+  - A forecast's day keeps its quarter-hour rows, with the client's need held over its interval, and adds `interval_minutes` and `planning_interval_minutes`. A quarter hour with no contacts inside one of a client's intervals comes as a row with 0 contacts that carries the interval's need.
+  - The MCP server describes intervals the same way.
+- Nothing changes for a client without an interval of its own.
+
 ## 0.8.422 (2026-12-11)
 - **Security: Litestream 0.5.20.** Litestream copies your database off the server when you set up off-server copies (`LITESTREAM_REPLICA_URL`). The image now carries Litestream 0.5.20. Its compression library no longer lets crafted compressed data tie it up (CVE-2026-116591), and it has the fix for CVE-2026-78661, in a part of a library Litestream never used. The first stopped 0.8.421's security scan, so 0.8.421 never reached staging: this release has its changes, listed under 0.8.421. Nothing outside the image can reach Litestream: it only answers Erlangly on a local socket and copies the database out, to the storage you chose.
 - **Volume history and forecast files in other intervals are fitted to your planning interval.**
