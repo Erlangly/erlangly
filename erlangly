@@ -8,7 +8,7 @@ umask 077 # backups and settings hold secrets: nobody else on the server may rea
 # bin/ci fails until it is (test/lib/command_serial_test.rb). update_self never replaces the command with a copy whose
 # number is lower, or that has none, so get.erlangly.com can't hand an install an older copy, properly signed as it is
 # (our own security assessment, against OWASP ASVS level 2).
-COMMAND_SERIAL=3
+COMMAND_SERIAL=4
 
 CONF=${ERLANGLY_CONF:-/etc/erlangly/erlangly.conf}
 WEBHOOK_CA_COPY=${CONF%/*}/webhook-ca.pem # where `erlangly webhooks ca` keeps the certificate the container reads
@@ -885,6 +885,7 @@ cmd_upgrade() {
     return
   fi
   lock_down erlangly:current
+  check_going_back "$from" "$to"
   check_updates_cover "$from" "$to" upgrade
   [ -n "$force" ] || check_room_to_upgrade "$tag"
 
@@ -908,6 +909,63 @@ cmd_upgrade() {
     [ -z "$older" ] || docker tag "$older" erlangly:previous
     exit 1
   fi
+}
+
+# Going back to an older version on purpose (`erlangly upgrade 0.8.437`, say) starts it on the data as it is: nothing
+# undoes a later version's migrations, and Rails passes over those it doesn't know. It would run on data changed in ways
+# it doesn't know, and what was recorded since would go missing: 0.8.437 can't read exceptions as 0.8.438 keeps them.
+# So an older version isn't installed on data with a migration it doesn't have (Serge, 2026-12-19), and nothing is
+# stopped or changed: it says why, and what to do instead. Every migration is compared, not just the newest: a release
+# can bring one numbered before the newest of the release before it, as 0.8.438's exception reports (20261211120000)
+# came after 0.8.437's 20261218140000. A version with every migration the data has goes back as before, and so does one
+# without a release number. When the data can't be read, it isn't installed either.
+check_going_back() {
+  local from=$1 to=$2 unknown
+  older_version "$to" "$from" || return 0
+  if ! unknown=$(migrations_unknown_to erlangly:new); then
+    docker rmi erlangly:new > /dev/null
+    fail "couldn't tell whether Erlangly $to knows every change made to your data (above), so it wasn't installed: you're still on $from. Try again in a minute."
+  fi
+  [ -n "$unknown" ] || return 0
+  docker rmi erlangly:new > /dev/null
+  fail "$(cant_run_on_this_data "$to" "$from")"
+}
+
+# The migrations Erlangly's data has had that image $1 doesn't have, one a line: the versions in the main database's
+# schema_migrations, read with sqlite3 without starting Rails (as written_updates_until reads the licence key), that
+# have no file in the image's db/migrate. Nothing when there's no database yet. It fails when the data can't be read.
+migrations_unknown_to() {
+  docker run --rm -i "${LOCKED_DOWN[@]}" --network none -v "$VOLUME:/rails/storage" --entrypoint sh "$1" -s <<'READ'
+set -eu
+database=storage/production.sqlite3
+[ -s "$database" ] || exit 0
+query() { sqlite3 -readonly -cmd '.timeout 5000' "$database" "$1"; }
+table=$(query "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'")
+[ "$table" = 1 ] || exit 0
+versions=$(query "SELECT version FROM schema_migrations ORDER BY version")
+for version in $versions; do
+  set -- db/migrate/"$version"_*.rb
+  [ -e "$1" ] || echo "$version"
+done
+READ
+}
+
+# Why version $1 can't run on the data from $2, and what to do instead: `erlangly rollback`, when $1 is the version it
+# goes back to and there's a snapshot from just before the upgrade to $2 for it to put back. Otherwise a backup taken on
+# $1, restored to a new install of it: rollback goes back only to the previous version, and without a snapshot it keeps
+# today's data, which $1 can't run on either.
+cant_run_on_this_data() {
+  local to=$1 from=$2 previous="" by="later versions" instead
+  docker image inspect erlangly:previous > /dev/null 2>&1 && previous=$(image_version erlangly:previous)
+  instead="To go back to $to, restore a backup taken on $to to a new install of it."
+  if [ "$previous" = "$to" ]; then
+    by=$from
+    [ -z "$(snapshot_before "$from")" ] ||
+      instead="To go back to $to with your data from just before the upgrade, run \`erlangly rollback\`; it saves today's data first."
+  elif [ -n "$previous" ]; then
+    instead="\`erlangly rollback\` goes back only to the previous version, $previous. $instead"
+  fi
+  echo "Erlangly $to can't run on this data: $by changed it in ways $to doesn't know, and anything recorded since would go missing. $instead"
 }
 
 # An upgrade snapshots the databases before it changes them, and a change can copy a table while it makes it, so it

@@ -4,7 +4,7 @@ Workforce management for contact centers: forecasting, Erlang C staffing, schedu
 
 ## Install
 
-On a Linux server (Ubuntu or Debian, x86-64 or ARM64, 2 GB of memory or more, and disk for a year of your data: 20 GB for a small floor, about 80 GB for 500 agents; see [how much disk](https://erlangly.com/docs/install#disk)):
+On a Linux server (Ubuntu or Debian, x86-64 or ARM64) with 2 GB of memory or more, 2 cores and 4 GB for a floor of 500 agents, and disk for a year of your data: 20 GB for a small floor, about 80 GB for 500 agents (see [how big a server](https://erlangly.com/docs/install#server) and [how much disk](https://erlangly.com/docs/install#disk)):
 
 ```sh
 curl -fsSL https://get.erlangly.com | sh
@@ -60,7 +60,7 @@ erlangly timeoff             Time off waiting for a decision (approve|decline ID
 
 Settings live in `/etc/erlangly/erlangly.conf`. Run `erlangly restart` after changing them.
 
-**Web processes.** A new install runs as many web processes as the server suits (`ERLANGLY_WEB_PROCESSES=auto`): one for each processor core, but no more than about one for each 2 GB of memory (and at most 8), so a server of 2 cores and 2 GB runs one, and one of 4 cores and 8 GB runs four. More serve a big floor's wallboards and pages faster; each takes about half a gigabyte of memory once it's busy. A number from 1 to 32 sets it instead (left empty, it's one). An install from before `auto` was the default keeps what its settings say (one, if the line is empty or missing): to switch, change the line to `ERLANGLY_WEB_PROCESSES=auto` and run `erlangly restart`. With Docker Compose, it's `WEB_CONCURRENCY`: the compose.yml we ship sets it to `auto`, and one if it's left out, so a compose file from before keeps one until you add `WEB_CONCURRENCY: "auto"` under `environment:`.
+**Web processes.** A new install runs as many web processes as the server suits (`ERLANGLY_WEB_PROCESSES=auto`): one for each processor core, but no more than about one for each 2 GB of memory (and at most 8), so a server of 2 cores and 2 GB runs one, one of 2 cores and 4 GB runs two, and one of 4 cores and 8 GB runs four. More serve a big floor's wallboards and pages faster; each takes about half a gigabyte of memory once it's busy. A number from 1 to 32 sets it instead (left empty, it's one). An install from before `auto` was the default keeps what its settings say (one, if the line is empty or missing): to switch, change the line to `ERLANGLY_WEB_PROCESSES=auto` and run `erlangly restart`. With Docker Compose, it's `WEB_CONCURRENCY`: the compose.yml we ship sets it to `auto`, and one if it's left out, so a compose file from before keeps one until you add `WEB_CONCURRENCY: "auto"` under `environment:`.
 
 ## Your data
 
