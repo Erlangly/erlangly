@@ -5,6 +5,14 @@ critical fixes, and those reachable without signing in, are emailed to license h
 
 # Changes
 
+## 1.1.11 (2026-12-26)
+
+- **The schedule's coverage strip stands out more.** In Classic, the look Erlangly comes in, intervals that were short or over had such pale colors that they were easy to miss. They now have the stronger red, amber and blue that the other color choices had, in light and dark. What the colors mean hasn't changed.
+- **Servers in Azure:** the certificates that Azure signs with now come with Erlangly, so a server whose network lets nothing out can still check its plan. It's for the paid plans that Azure will bill, which are being prepared: none is on sale yet.
+- **Installing:** one install at a time. If a new server from the Azure Marketplace is still installing Erlangly by itself and you run `erlangly install` too, the second one stops and says so; it used to end in an error. And an install run that way says how long it took: it always said 0 seconds.
+- **Power cuts:** a new version, the settings and the `erlangly` command itself are on the disk before they're used. A power cut right after a download could leave empty files in it, and then Erlangly didn't start. And when the power goes just as an upgrade starts the new version, Docker leaves it off: `erlangly status` and `erlangly upgrade` now say so, and how to start it.
+- **A download that fails** says where to look: what the server has to reach. It used to talk about private images.
+
 ## 1.1.10 (2026-12-26)
 
 - **Swap a shift opens quickly on large lines of business.** Each colleague's shift on offer brought the whole schedule along from the database. On a line of 900 agents, one agent opening the page took 11 seconds and 3 GB of memory, so a few at once could bring a server down, and asking for the swap kept everyone else from saving for 8 seconds. Opening it takes about a second now, and asking much less.
