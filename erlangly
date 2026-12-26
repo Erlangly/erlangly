@@ -8,7 +8,7 @@ umask 077 # backups and settings hold secrets: nobody else on the server may rea
 # bin/ci fails until it is (test/lib/command_serial_test.rb). update_self never replaces the command with a copy whose
 # number is lower, or that has none, so get.erlangly.com can't hand an install an older copy, properly signed as it is
 # (our own security assessment, against OWASP ASVS level 2).
-COMMAND_SERIAL=4
+COMMAND_SERIAL=8
 
 CONF=${ERLANGLY_CONF:-/etc/erlangly/erlangly.conf}
 WEBHOOK_CA_COPY=${CONF%/*}/webhook-ca.pem # where `erlangly webhooks ca` keeps the certificate the container reads
@@ -26,6 +26,7 @@ LOCKED_DOWN=(--cap-drop ALL --security-opt no-new-privileges:true)
 IPV6_CONF=/proc/sys/net/ipv6/conf
 BACKUPS=/var/backups/erlangly
 LOCK=${ERLANGLY_LOCK:-/run/erlangly.lock} # in /run, where only root can write, unlike /run/lock on some systems
+COPIED=${LOCK%.lock}.copied # in /run too, which is empty again once the server restarts (note_copies)
 LEAST_FREE_KB=2097152 # 2 GB: upgrades and backups need twice the databases' size free, and never less than this
 ACTIVATION_SINCE=0.8.165 # the first release whose installs are activated at the store
 # The public half of the key that signs this command (ECDSA P-256), for checking a new copy of it (update_self), and
@@ -304,9 +305,14 @@ SETTINGS
 # With Litestream on, a copy of the secret key in Erlangly's data (storage/secret_key_base, which the passwords
 # and secrets saved in Erlangly are encrypted with) is kept in the settings, as the docs say to keep them off the
 # server. Without it, a new server restored from the copy can't read them, and each must be entered again.
-# Read from the running container, never shown.
+# Read from the running container, never shown. Where Erlangly doesn't copy to that address, a key in the settings may be
+# the one of the copy that's there, so it stays. Without one, this server's goes in, as Litestream may start later by itself.
 keep_secret_key() {
   [ -n "$LITESTREAM_REPLICA_URL" ] || return 0
+  if [ -n "$(litestream_off)" ]; then
+    say "But nothing is copied off this server, though Litestream is in $CONF: \`erlangly status\` says why."
+    [ -z "$ERLANGLY_SECRET_KEY" ] || return 0
+  fi
   local key
   key=$(docker exec "$CONTAINER" cat storage/secret_key_base 2> /dev/null) || return 0
   [[ "$key" =~ ^[0-9a-f]+$ && "$key" != "$ERLANGLY_SECRET_KEY" ]] || return 0
@@ -315,14 +321,49 @@ keep_secret_key() {
   say "Kept a copy of Erlangly's secret key in $CONF, for a server restored from Litestream: keep a copy of that file somewhere other than this server."
 }
 
-# On a new server, the secret key from the old one's settings goes into Erlangly's data before it first starts,
-# so it reads the passwords and secrets Litestream brings back. A key already there is kept. It goes in on
-# standard input, so it never shows in the list of running processes.
+# Why Erlangly doesn't copy to Litestream's address in the settings: it wasn't started to, or it was and left Litestream off
+# itself (bin/docker-entrypoint). Nothing while it does.
+litestream_off() {
+  if [ "$(copies_to)" != "$(address_in "$LITESTREAM_REPLICA_URL")" ]; then
+    echo "not started to"
+  else
+    docker exec "$CONTAINER" cat storage/litestream_off 2> /dev/null || true
+  fi
+}
+
+# Where Erlangly copies to, as its container was started. Nothing without Litestream.
+copies_to() {
+  address_in "$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$CONTAINER" 2> /dev/null | sed -n 's/^LITESTREAM_REPLICA_URL=//p')"
+}
+
+# Litestream's address in URL $1, as in the list of those this data was copied to (bin/litestream-addresses): without what
+# doesn't tell one place from another.
+address_in() {
+  local address=${1%%\?*}
+  address=${address%/}
+  [[ "$1" =~ [?\&]endpoint=([^\&]*) ]] && address+=" at ${BASH_REMATCH[1]}"
+  printf '%s' "$address"
+}
+
+# On a new server, the secret key from the old one's settings goes into Erlangly's data before it starts with them,
+# so it reads the passwords and secrets Litestream brings back. A key already there is kept, unless nobody has set
+# Erlangly up yet, as on a server from a cloud's marketplace, which installs it by itself, with a key of its own: its empty
+# database makes way for Litestream's too (bin/docker-entrypoint), and may have already, when a restore from it failed. It
+# goes in on standard input, so it never shows in the list of running processes. $1: the command to run again if it can't.
 seed_secret_key() {
-  [ -n "$ERLANGLY_SECRET_KEY" ] || return 0
-  printf '%s' "$ERLANGLY_SECRET_KEY" | docker run --rm -i "${LOCKED_DOWN[@]}" -v "$VOLUME:/rails/storage" --entrypoint sh erlangly:current \
-    -c 'key=$(cat); [ -s storage/secret_key_base ] || (umask 077 && printf %s "$key" > storage/secret_key_base)' ||
-    fail "couldn't put the secret key from $CONF into Erlangly's data (above)"
+  [ -n "${ERLANGLY_SECRET_KEY:-}" ] || return 0
+  printf '%s' "$ERLANGLY_SECRET_KEY" | docker run --rm -i "${LOCKED_DOWN[@]}" -v "$VOLUME:/rails/storage" --entrypoint sh erlangly:current -c '
+    key=$(cat)
+    never_set_up() {
+      [ -s storage/setup_token ] || return 1
+      [ -e storage/production.sqlite3 ] || return 0
+      case "$(sqlite3 -readonly storage/production.sqlite3 "SELECT count(*) FROM users" 2>&1)" in
+        0 | *"no such table: users"*) return 0 ;;
+      esac
+      return 1
+    }
+    if [ ! -s storage/secret_key_base ] || never_set_up; then (umask 077 && printf %s "$key" > storage/secret_key_base); fi' ||
+    fail "couldn't put the secret key from $CONF into Erlangly's data (above). Put that right, then run \`erlangly $1\`"
 }
 
 # Pulls the release (or loads ERLANGLY_IMAGE_TAR) and tags it erlangly:new. The official image is the one
@@ -490,6 +531,59 @@ remove_container() {
   docker rm -f "$CONTAINER" > /dev/null 2>&1 || true
 }
 
+# Whatever is at Litestream's address, a version before 1.1.7 copies its database over it. A later one looks first: whose data
+# is there, and whether it's newer (bin/litestream-addresses). So on data that a later one has run on, image $1 copies only
+# where that one did: to the last address on its list, with no word of why it didn't (storage/litestream_off).
+would_copy_over() {
+  older_version "$(image_version "$1")" 1.1.7 || return 1
+  [ "$(docker run --rm "${LOCKED_DOWN[@]}" --network none -v "$VOLUME:/rails/storage" --entrypoint sh "$1" -c '
+    [ ! -s storage/litestream_off ] || exit
+    [ ! -e storage/litestream_addresses ] || [ "$(tail -n 1 storage/litestream_addresses | cut -d " " -f 2-)" = "$1" ] || exit
+    echo as the later one did' sh "$(address_in "$LITESTREAM_REPLICA_URL")")" != "as the later one did" ]
+}
+
+# Before an upgrade from version $1. One from before 1.1.7 copies without looking, so while it runs, whatever is at its address is
+# this server's own copy. Should the upgrade be undone while the storage can't be reached, that's how roll_back knows it still is.
+# The note doesn't outlast the server's run: what starts next may be an old image of it, and the copy newer. That version doesn't
+# keep a list either. So when the settings have another address by now, the list starts with the one it copied to: the later version
+# would take the new one, and whatever is there, for its own. And it writes down only every five minutes when it was last copied, so
+# it does so now: the copy of a server that has just begun to copy, or was just moved or brought back, would seem to be newer than
+# its data (bin/litestream-addresses).
+note_copies() {
+  local address
+  rm -f "$COPIED"
+  older_version "$1" 1.1.7 || return 0
+  address=$(copies_to)
+  [ -n "$address" ] || return 0
+  if [ "$address" != "$(address_in "$LITESTREAM_REPLICA_URL")" ]; then
+    docker run --rm "${LOCKED_DOWN[@]}" --network none -v "$VOLUME:/rails/storage" --entrypoint sh erlangly:current -c \
+      '[ -e storage/litestream_addresses ] || echo "1970-01-01T00:00:00Z $1" > storage/litestream_addresses' sh "$address"
+  elif up; then
+    note_copied_to "$address"
+  fi
+  docker exec "$CONTAINER" timeout -k 5 60 bin/rails runner System::Litestream.record_copy > /dev/null 2>&1 || true
+}
+
+note_copied_to() { (umask 077 && printf '%s' "$1" > "$COPIED") || true; }
+
+# The same before a rollback stops a later version that copies. Should the rollback fail (a full disk, say), it's run again with
+# nobody left to ask, and what's at the address is still this server's own copy.
+note_copying() {
+  [ -n "$LITESTREAM_REPLICA_URL" ] && up && [ -z "$(litestream_off)" ] || return 0
+  note_copied_to "$(copies_to)"
+}
+
+# A later version looks at the copy as it starts. So one that isn't running hasn't since, and this may be an old image of the server,
+# made while it was stopped, and the copy newer: before another version takes its place, that nobody can tell is noted.
+note_stopped() {
+  [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2> /dev/null)" = true ] || note_unknown
+}
+
+note_unknown() {
+  docker run --rm "${LOCKED_DOWN[@]}" --network none -v "$VOLUME:/rails/storage" --entrypoint sh erlangly:current -c \
+    '[ ! -s storage/litestream_addresses ] || [ -s storage/litestream_off ] || echo unreachable > storage/litestream_off'
+}
+
 start_container() {
   local image=$1 published=(-p "$ERLANGLY_HTTP_PORT:80") tls=() address=() litestream=() backups=() web=() logs=() webhooks=() demo=()
   [ -n "$TLS_DOMAIN" ] && tls=(-p "$ERLANGLY_HTTPS_PORT:443" -e "TLS_DOMAIN=$TLS_DOMAIN")
@@ -506,7 +600,9 @@ start_container() {
   # answered to every name until an admin saved Settings → Email.
   [ -z "$ERLANGLY_URL" ] || address=(-e "ERLANGLY_URL=$ERLANGLY_URL")
   # Passed by name, so the keys never show in the list of running processes.
-  if [ -n "$LITESTREAM_REPLICA_URL" ]; then
+  if [ -n "$LITESTREAM_REPLICA_URL" ] && would_copy_over "$image"; then
+    say "It starts without Litestream, so nothing is copied off this server: this version would copy over whatever is at Litestream's address, which may be data you need. To have copies, upgrade again: a later version looks first, and then \`erlangly status\` says what to do, if anything."
+  elif [ -n "$LITESTREAM_REPLICA_URL" ]; then
     export LITESTREAM_REPLICA_URL LITESTREAM_ACCESS_KEY_ID LITESTREAM_SECRET_ACCESS_KEY LITESTREAM_AZURE_ACCOUNT_KEY LITESTREAM_AZURE_SAS_TOKEN
     litestream=(-e LITESTREAM_REPLICA_URL -e LITESTREAM_ACCESS_KEY_ID -e LITESTREAM_SECRET_ACCESS_KEY
       -e LITESTREAM_AZURE_ACCOUNT_KEY -e LITESTREAM_AZURE_SAS_TOKEN)
@@ -623,7 +719,8 @@ webhooks_ca() {
 
 since() { awk -v started="$1" -v now="$(date +%s.%N)" 'BEGIN { printf "%.1f", now - started }'; }
 
-up() { docker exec "$CONTAINER" curl -fsS -o /dev/null http://localhost:3000/up > /dev/null 2>&1; }
+# Does Erlangly answer? One that hangs doesn't, rather than keep whoever asks waiting for ever.
+up() { docker exec "$CONTAINER" curl -fsS --max-time 10 -o /dev/null http://localhost:3000/up > /dev/null 2>&1; }
 
 # Is a new version snapshotting and migrating the data? (bin/docker-entrypoint marks it.)
 upgrading() { docker exec "$CONTAINER" test -e storage/upgrading > /dev/null 2>&1; }
@@ -686,8 +783,9 @@ cmd_install() {
   if docker container inspect "$CONTAINER" > /dev/null 2>&1; then
     fail "Erlangly is already installed. To change its settings (like TLS_DOMAIN), edit $CONF and run \`erlangly restart\`; for a new version, \`erlangly upgrade\`."
   fi
-  # install.sh said so before it started; run on its own (to install again over kept data, say), this says it.
-  [ -n "${ERLANGLY_INSTALL_STARTED:-}" ] || licence_agreement
+  # install.sh brings the newest command, and says what this accepts before it starts. Run on its own (by a server from a
+  # cloud's marketplace, whose image may be months old, or to install again over kept data), this does.
+  [ -n "${ERLANGLY_INSTALL_STARTED:-}" ] || { update_self install; licence_agreement; }
   # A new install runs as many web processes as the server suits (auto: lib/puma/web_workers.rb), unless the install
   # was given a number (Serge, 2026-12-02). Settings that are there already, as on a new server given the old one's or
   # an install again over kept data, say what they say: one where they leave it empty, as upgrades and restarts keep it.
@@ -696,12 +794,16 @@ cmd_install() {
   say "Downloading Erlangly…"
   fetch_image
   lock_down erlangly:new
-  # Over an earlier install's data (its container removed, its volume kept), as an upgrade would be: unless it's the
-  # version that data is from.
+  # Over an earlier install's data (its container removed, its volume kept), as an upgrade would be, an older version
+  # included: unless it's the version that data is from.
   from=$(data_version) to=$(image_version erlangly:new)
-  [ -z "$from" ] || [ "$from" = "$to" ] || check_updates_cover "$from" "$to" install
+  if [ -n "$from" ] && [ "$from" != "$to" ]; then
+    check_going_back "$from" "$to" install
+    check_updates_cover "$from" "$to" install
+  fi
   docker tag erlangly:new erlangly:current && docker rmi erlangly:new > /dev/null
-  seed_secret_key
+  seed_secret_key install
+  note_stopped
   say "Starting Erlangly $(image_version erlangly:current)…"
   start_container erlangly:current
   wait_until_up 120 || { docker logs --tail 40 "$CONTAINER" >&2; fail "Erlangly didn't start; the log is above"; }
@@ -724,14 +826,15 @@ cmd_install() {
 # it started has an admin already: a new one that Litestream copied the data back onto, or a volume
 # kept from an earlier install. It says so, and where to sign in, instead of a setup link (issue #225).
 setup_step() {
-  local link refusal
+  local link refusal copy=""
   refusal=$(mktemp)
   if link=$(setup_link 2> "$refusal"); then
-    echo "Finish setting it up here: the link creates the first admin, then Erlangly asks for a license"
-    echo "(the free plan, a 30-day trial or a key). It's secret, and works until the first admin is created:"
+    echo "Finish setting it up here: this link creates the first admin, then Erlangly shows how to activate it."
+    echo "The link is secret, and works until the first admin is created:"
     echo "  $link"
   elif grep -q "already set up" "$refusal"; then
-    echo "It's already set up${LITESTREAM_REPLICA_URL:+, with its data back from ${LITESTREAM_REPLICA_URL%%\?*}}: sign in at $(url) as before."
+    [ -z "$LITESTREAM_REPLICA_URL" ] || [ -n "$(litestream_off)" ] || copy=", with its data back from ${LITESTREAM_REPLICA_URL%%\?*}"
+    echo "It's already set up$copy: sign in at $(url) as before."
   else
     cat "$refusal" >&2
   fi
@@ -757,14 +860,26 @@ setup_link() {
 
 # It exits with 1 when Erlangly isn't up or something needs looking at, for cron or a monitoring agent.
 cmd_status() {
-  local state health
+  local state health off looking_at=0
   state=$(docker inspect -f '{{.State.Status}}' "$CONTAINER" 2>/dev/null) || fail "Erlangly isn't installed"
   lock_down erlangly:current
   if [ "$state" = running ]; then up && state="up" || state="running, but not answering yet"; fi
   echo "Erlangly $(image_version erlangly:current): $state"
   echo "URL:     $(url)"
   echo "Data:    docker volume $VOLUME, $(data_size)"
-  [ -z "$LITESTREAM_REPLICA_URL" ] || echo "Copied:  ${LITESTREAM_REPLICA_URL%%\?*}, as it changes (Litestream)"
+  # When Erlangly has left Litestream off itself, its health says why, below.
+  if [ "$state" = up ] && [ -n "$LITESTREAM_REPLICA_URL" ]; then
+    off=$(litestream_off)
+    if [ -z "$off" ]; then
+      echo "Copied:  ${LITESTREAM_REPLICA_URL%%\?*}, as it changes (Litestream)"
+    elif would_copy_over erlangly:current; then
+      echo "Copied:  nowhere, as this version would copy over whatever is at Litestream's address, which may be data you need. To have copies, upgrade again: a later version looks first."
+      looking_at=1
+    elif [ "$off" = "not started to" ]; then
+      echo "Copied:  not to ${LITESTREAM_REPLICA_URL%%\?*} until you run \`erlangly restart\`"
+      looking_at=1
+    fi
+  fi
   if docker image inspect erlangly:previous > /dev/null 2>&1; then
     echo "Previous version $(image_version erlangly:previous) kept for \`erlangly rollback\`"
   fi
@@ -786,6 +901,7 @@ cmd_status() {
     Health:*) echo "$health" ;;
     "Needs looking at:"*) echo "$health"; return 1 ;;
   esac
+  return "$looking_at"
 }
 
 # What the data takes on the disk, in all and in its databases, upgrade snapshots and nightly backups, and
@@ -800,6 +916,7 @@ cmd_restart() {
   local started
   one_at_a_time "A restart"
   lock_down erlangly:current
+  seed_secret_key restart
   started=$(date +%s.%N)
   start_container erlangly:current
   wait_until_up 120 || fail "Erlangly didn't come back up; see \`erlangly logs\`"
@@ -812,16 +929,17 @@ cmd_restart() {
 # checksums and be signed with the key this copy holds (COMMAND_PUBLIC_KEY). The checksums come from the same server as
 # the copy, so the signature is what stops whoever takes over that server running what they like here as root.
 # ERLANGLY_SOURCE changes where the copy comes from, never the key it's checked against. A copy that fails any of this,
-# or no openssl to check it with, leaves this one in place: it says so and the upgrade goes on. A copy identical to this
+# or no openssl to check it with, leaves this one in place: it says so and goes on with it. A copy identical to this
 # one needs no signature, as nothing is replaced. Nor does a properly signed copy older than this one replace it (a
 # lower COMMAND_SERIAL, or none): that server, taken over, could serve an older release's copy to bring back what it had
-# wrong (our own security assessment, against OWASP ASVS level 2). Not with a local image, and only once per upgrade.
+# wrong (our own security assessment, against OWASP ASVS level 2). Not with a local image, and only once: the new copy
+# then runs what's given here (`upgrade`, say, with its arguments) from the start.
 update_self() {
   [ -z "${ERLANGLY_IMAGE_TAR:-}" ] && [ -z "${ERLANGLY_SELF_UPDATED:-}" ] || return 0
   local work new sums expected reason=""
   work=$(mktemp -d) new=$work/erlangly
-  if curl -fsSL "$SOURCE/erlangly" -o "$new" && bash -n "$new" && tail -n 1 "$new" | grep -q '^# end of erlangly' &&
-     sums=$(curl -fsSL "$SOURCE/SHA256SUMS") && expected=$(printf '%s\n' "$sums" | awk '$2 == "erlangly" { print $1 }') &&
+  if curl -fsSL --connect-timeout 10 "$SOURCE/erlangly" -o "$new" && bash -n "$new" && tail -n 1 "$new" | grep -q '^# end of erlangly' &&
+     sums=$(curl -fsSL --connect-timeout 10 "$SOURCE/SHA256SUMS") && expected=$(printf '%s\n' "$sums" | awk '$2 == "erlangly" { print $1 }') &&
      [ -n "$expected" ] && [ "$(sha256sum "$new" | cut -d' ' -f1)" = "$expected" ] &&
      { cmp -s "$new" "$0" || properly_signed "$new" "$work"; }; then
     if cmp -s "$new" "$0"; then
@@ -832,10 +950,10 @@ update_self() {
       install -m 755 "$new" "$0" || { rm -rf "$work"; exit 1; }
       rm -rf "$work"
       say "Updated the erlangly command"
-      ERLANGLY_SELF_UPDATED=1 exec "$0" upgrade "$@"
+      ERLANGLY_SELF_UPDATED=1 exec "$0" "$@"
     fi
   else
-    say "Couldn't update the erlangly command from $SOURCE${reason:+ ($reason)}; upgrading with this one"
+    say "Couldn't update the erlangly command from $SOURCE${reason:+ ($reason)}; carrying on with this one"
   fi
   rm -rf "$work"
 }
@@ -844,7 +962,7 @@ update_self() {
 # private folder $2. When it isn't, or can't be told, `reason` says why, for update_self to say so.
 properly_signed() {
   command -v openssl > /dev/null || { reason="openssl isn't installed, so its signature can't be checked"; return 1; }
-  curl -fsL "$SOURCE/erlangly.sig" -o "$2/erlangly.sig" || { reason="its signature couldn't be downloaded"; return 1; }
+  curl -fsL --connect-timeout 10 "$SOURCE/erlangly.sig" -o "$2/erlangly.sig" || { reason="its signature couldn't be downloaded"; return 1; }
   printf '%s\n' "$COMMAND_PUBLIC_KEY" > "$2/command.pub"
   openssl dgst -sha256 -verify "$2/command.pub" -signature "$2/erlangly.sig" "$1" > /dev/null 2>&1 ||
     { reason="its signature isn't valid"; return 1; }
@@ -860,7 +978,7 @@ older_command() {
 
 cmd_upgrade() {
   local tag="" force="" argument from to older started began
-  update_self "$@"
+  update_self upgrade "$@"
   for argument; do
     case $argument in
       --force) force=1 ;;
@@ -888,6 +1006,9 @@ cmd_upgrade() {
   check_going_back "$from" "$to"
   check_updates_cover "$from" "$to" upgrade
   [ -n "$force" ] || check_room_to_upgrade "$tag"
+  seed_secret_key upgrade # before anything changes, in case it can't
+  note_copies "$from"
+  note_stopped
 
   say "Upgrading $from → $to (your data is snapshotted first)…"
   # This upgrade takes a snapshot of its own. A rollback by an older erlangly command leaves the
@@ -919,16 +1040,27 @@ cmd_upgrade() {
 # can bring one numbered before the newest of the release before it, as 0.8.438's exception reports (20261211120000)
 # came after 0.8.437's 20261218140000. A version with every migration the data has goes back as before, and so does one
 # without a release number. When the data can't be read, it isn't installed either.
+#
+# The same goes for the two other ways an older version comes to run on the data as it is (Serge, 2026-12-19: "Same
+# refusal on both"): a rollback with no snapshot from before the upgrade it undoes, which keeps today's data, and an
+# install over an earlier install's data with an older version (ERLANGLY_TAG). $1 is the version the data is from, $2
+# the older one, and $3 what would put it there: upgrade (the default), install or rollback. A rollback's is the
+# previous version, kept for it, so the refusal leaves it be; an upgrade's or an install's download goes.
 check_going_back() {
-  local from=$1 to=$2 unknown
+  local from=$1 to=$2 how=${3:-upgrade} image=erlangly:new not_done unknown
   older_version "$to" "$from" || return 0
-  if ! unknown=$(migrations_unknown_to erlangly:new); then
-    docker rmi erlangly:new > /dev/null
-    fail "couldn't tell whether Erlangly $to knows every change made to your data (above), so it wasn't installed: you're still on $from. Try again in a minute."
+  if [ "$how" = rollback ]; then
+    image=erlangly:previous not_done="nothing was rolled back: you're still on $from"
+  else
+    not_done="it wasn't installed: $(still_on "$from" "$how")"
+  fi
+  if ! unknown=$(migrations_unknown_to "$image"); then
+    [ "$how" = rollback ] || docker rmi erlangly:new > /dev/null
+    fail "couldn't tell whether Erlangly $to knows every change made to your data (above), so $not_done. Try again in a minute."
   fi
   [ -n "$unknown" ] || return 0
-  docker rmi erlangly:new > /dev/null
-  fail "$(cant_run_on_this_data "$to" "$from")"
+  [ "$how" = rollback ] || docker rmi erlangly:new > /dev/null
+  fail "$(cant_run_on_this_data "$to" "$from" "$how")"
 }
 
 # The migrations Erlangly's data has had that image $1 doesn't have, one a line: the versions in the main database's
@@ -950,14 +1082,24 @@ done
 READ
 }
 
-# Why version $1 can't run on the data from $2, and what to do instead: `erlangly rollback`, when $1 is the version it
-# goes back to and there's a snapshot from just before the upgrade to $2 for it to put back. Otherwise a backup taken on
-# $1, restored to a new install of it: rollback goes back only to the previous version, and without a snapshot it keeps
-# today's data, which $1 can't run on either.
+# Why version $1 can't run on the data from $2, and what to do instead, for $3 (check_going_back's): `erlangly
+# rollback`, when an upgrade's $1 is the version it goes back to and there's a snapshot from just before the upgrade to
+# $2 for it to put back. Otherwise a backup taken on $1, restored to a new install of it: rollback goes back only to the
+# previous version, and without a snapshot it keeps today's data, which $1 can't run on either, so a rollback itself
+# stops there, having changed nothing. Installing over an earlier install's data, nothing is running, so it says how to
+# run the version the data is from again (still_on).
 cant_run_on_this_data() {
-  local to=$1 from=$2 previous="" by="later versions" instead
-  docker image inspect erlangly:previous > /dev/null 2>&1 && previous=$(image_version erlangly:previous)
+  local to=$1 from=$2 how=${3:-upgrade} previous="" by="later versions" instead
   instead="To go back to $to, restore a backup taken on $to to a new install of it."
+  case $how in
+    rollback)
+      echo "there's no snapshot from before $from to put back, and Erlangly $to can't run on this data: $from changed it in ways $to doesn't know, and anything recorded since would go missing. $instead Nothing was changed."
+      return ;;
+    install)
+      echo "Erlangly $to can't run on this data: $by changed it in ways $to doesn't know, and anything recorded since would go missing. So it wasn't installed: $(still_on "$from" install). $instead"
+      return ;;
+  esac
+  docker image inspect erlangly:previous > /dev/null 2>&1 && previous=$(image_version erlangly:previous)
   if [ "$previous" = "$to" ]; then
     by=$from
     [ -z "$(snapshot_before "$from")" ] ||
@@ -1212,7 +1354,8 @@ data_version() {
 }
 
 # Goes back to the previous version, and to the data from just before the upgrade to this one (the snapshot that
-# upgrade took; without one, the data stays as it is). It says how old that data is and asks first (--yes doesn't,
+# upgrade took; without one, the data stays as it is, so not to a version that can't run on it: check_going_back). It
+# says how old that data is and asks first (--yes doesn't,
 # for scripts), and saves the data as it is now in $BACKUPS, so nothing entered since the upgrade is lost for good.
 cmd_rollback() {
   local yes="" argument current previous snapshot saved=""
@@ -1234,10 +1377,13 @@ cmd_rollback() {
     before_activation "$previous" "$current"
     check_room_to_roll_back "$snapshot"
   else
+    check_going_back "$current" "$previous" rollback
     echo "This goes back to Erlangly $previous and keeps your data as it is: there's no snapshot from before $current."
   fi
   agreed "$yes" "Go back to Erlangly $previous?" || { echo "Nothing was changed."; exit 1; }
 
+  note_stopped
+  note_copying
   remove_container
   if [ -n "$saved" ]; then
     say "Saving your data as it is now…"
@@ -1314,6 +1460,11 @@ roll_back() {
       fail "couldn't put back the data from before $version (above), so Erlangly is stopped and its data is as it was. Once that's fixed (often by freeing disk space), run \`erlangly rollback\` again."
   fi
   docker run --rm "${LOCKED_DOWN[@]}" -v "$VOLUME:/rails/storage" --entrypoint rm erlangly:previous -f storage/upgrading
+  # The later version couldn't reach Litestream's address, but this one copied there until the upgrade, so it goes on (note_copies).
+  if [ -s "$COPIED" ] && [ "$(cat "$COPIED")" = "$(address_in "$LITESTREAM_REPLICA_URL")" ]; then
+    docker run --rm "${LOCKED_DOWN[@]}" -v "$VOLUME:/rails/storage" --entrypoint sh erlangly:previous -c \
+      '[ "$(cat storage/litestream_off 2> /dev/null)" != unreachable ] || rm storage/litestream_off'
+  fi
   docker tag erlangly:previous erlangly:current && docker rmi erlangly:previous > /dev/null
   start_container erlangly:current
   wait_until_up 120 || fail "the previous version didn't start either; see \`erlangly logs\`"
@@ -1369,18 +1520,22 @@ cmd_export() {
 # connections switched off, so the copy starts on the activation screen, emails no one, and never takes the place of
 # the install it came from.
 cmd_restore() {
-  local copy=() file
+  local copy=() file copied_to
   [ "${1:-}" != --copy ] || { copy=(--copy); shift; }
   file=${1:?"Usage: erlangly restore [--copy] <backup .tar.gz>"}
   [ -s "$file" ] || fail "no backup at $file"
   one_at_a_time "A restore"
   lock_down erlangly:current
+  copied_to=$(copies_to)
   say "Restoring $file${copy:+ as a test copy} (Erlangly stops meanwhile)…"
   docker stop -t 30 "$CONTAINER" > /dev/null
   if ! docker run --rm -i "${LOCKED_DOWN[@]}" -v "$VOLUME:/rails/storage" --entrypoint bin/restore erlangly:current "${copy[@]}" - < "$file"; then
     cmd_restart
     fail "nothing was restored from $file (above), so Erlangly carries on with the data it had"
   fi
+  # A version before 1.1.7 takes the backup's list of where its data was copied for its own. That's another server's, a lost one's
+  # say, unless this one copied there until now: the copy may be newer than the backup, and this version wouldn't look.
+  if [ "$copied_to" != "$(address_in "$LITESTREAM_REPLICA_URL")" ] && older_version "$(image_version erlangly:current)" 1.1.7; then note_unknown; fi
   cmd_restart
   [ -z "${copy:-}" ] || cat <<COPY
 This server is a test copy of the install the backup is from, with an install id of its own. It isn't activated, so it

@@ -8,7 +8,7 @@
 #   docker compose exec erlangly bin/wfm reset-link you@example.com   locked out? a password reset link's path, to open on your address
 #
 # The `erlangly` command adds safer upgrades (automatic rollback), backups and restores; with
-# Compose, back up with `docker compose exec erlangly bin/backup > erlangly.tar.gz`.
+# Compose, back up with `(umask 077; docker compose exec -T erlangly bin/backup > erlangly.tar.gz)`: it holds your secrets.
 services:
   erlangly:
     # To run exactly the image we built, pin its digest from https://get.erlangly.com/images:
@@ -38,6 +38,7 @@ services:
       # TRUSTED_PROXIES: "192.168.1.10"  # and, if that proxy runs on another machine, its address
       # ERLANGLY_DAILY_BACKUPS: "7"   # nightly backups kept in the volume: one a day for this many days
       # ERLANGLY_WEEKLY_BACKUPS: "4"  # then one a week for this many weeks before those
+      # LITESTREAM_REPLICA_URL: s3://my-bucket/erlangly  # copies every change to your own storage: its keys, and what else to keep off the server, are at erlangly.com/docs/running#litestream
       # WEBHOOK_HOST_ADDRESSES: "203.0.113.10 2001:db8::10"  # this server's own addresses (hostname -I), which webhooks never reach; the ranges below need them
       # WEBHOOK_PRIVATE_RANGES: "10.20.0.0/16"  # private ranges webhooks may reach, no wider than /16; Erlangly checks each one, and uses none without WEBHOOK_HOST_ADDRESSES
       # WEBHOOK_CA_FILE: /etc/erlangly/webhook-ca.pem  # your own certificate authority for webhooks, mounted under volumes below
