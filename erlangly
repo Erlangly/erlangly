@@ -8,7 +8,7 @@ umask 077 # backups and settings hold secrets: nobody else on the server may rea
 # bin/ci fails until it is (test/lib/command_serial_test.rb). update_self never replaces the command with a copy whose
 # number is lower, or that has none, so get.erlangly.com can't hand an install an older copy, properly signed as it is
 # (our own security assessment, against OWASP ASVS level 2).
-COMMAND_SERIAL=9
+COMMAND_SERIAL=10
 
 CONF=${ERLANGLY_CONF:-/etc/erlangly/erlangly.conf}
 WEBHOOK_CA_COPY=${CONF%/*}/webhook-ca.pem # where `erlangly webhooks ca` keeps the certificate the container reads
@@ -726,8 +726,10 @@ since() { awk -v started="$1" -v now="$(date +%s.%N)" 'BEGIN { printf "%.1f", no
 
 running() { [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2> /dev/null)" = true ]; }
 
-# Does Erlangly answer? One that hangs doesn't, rather than keep whoever asks waiting for ever.
-up() { docker exec "$CONTAINER" curl -fsS --max-time 10 -o /dev/null http://localhost:3000/up > /dev/null 2>&1; }
+# Does Erlangly answer? One that hangs doesn't, rather than keep whoever asks waiting for ever. Asked directly: a proxy in
+# Docker's settings on the server is in every container's, and it can't reach a container's localhost, so a version that
+# works would look as if it hadn't started, and be rolled back.
+up() { docker exec "$CONTAINER" curl -fsS --noproxy '*' --max-time 10 -o /dev/null http://localhost:3000/up > /dev/null 2>&1; }
 
 # Is a new version snapshotting and migrating the data? (bin/docker-entrypoint marks it.)
 upgrading() { docker exec "$CONTAINER" test -e storage/upgrading > /dev/null 2>&1; }

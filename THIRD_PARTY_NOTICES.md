@@ -77,7 +77,7 @@ The gems Erlangly installs (Gemfile.lock, without the ones for development and t
 | net-smtp | 0.5.1 | Ruby, BSD-2-Clause |
 | net-ssh | 7.3.10 | MIT |
 | nio4r | 2.7.5 | MIT, BSD-2-Clause |
-| nokogiri | 1.19.6 | MIT |
+| nokogiri | 1.19.8 | MIT |
 | openid_connect | 2.5.0 | MIT |
 | openssl | 4.0.2 | Ruby, BSD-2-Clause |
 | ostruct | 0.6.3 | Ruby, BSD-2-Clause |
@@ -2165,7 +2165,7 @@ Copyright, 2007-2019, by Marc Alexander Lehmann.
 [ext/libev/LICENSE]: https://github.com/socketry/nio4r/blob/master/ext/libev/LICENSE
 ```
 
-For nokogiri 1.19.6:
+For nokogiri 1.19.8:
 
 ```text
 # Vendored Dependency Licenses
@@ -4610,7 +4610,7 @@ https://xerces.apache.org/xml-commons/
        END OF TERMS AND CONDITIONS
 ```
 
-For nokogiri 1.19.6:
+For nokogiri 1.19.8:
 
 ```text
 The MIT License

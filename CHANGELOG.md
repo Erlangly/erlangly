@@ -5,6 +5,43 @@ critical fixes, and those reachable without signing in, are emailed to license h
 
 # Changes
 
+## 1.1.16 (2026-12-28)
+
+- **Security (low): nokogiri 1.19.8** fixes problems that can't be used against Erlangly. In one, a little hostile HTML uses up a server's memory, and the only HTML Erlangly reads is its own (GHSA-gqcm-cgjr-rj43). The others are in parts of nokogiri that Erlangly doesn't use (GHSA-6hw9-9f4r-6qjx, GHSA-m2m9-x8hc-cr69, GHSA-v6f4-g4fj-6x42, GHSA-4cjw-xhmw-pm2f).
+
+## 1.1.15 (2026-12-27)
+
+- **A server whose clock was wrong carries on as soon as it's right.** When a server's clock was ahead as Erlangly started and was put right afterwards, everything Erlangly does by itself stopped for as long as the clock had been ahead: backups, the emails of the morning, even publishing a schedule at its planned time. The wallboard kept showing people in the state they were in when the clock was put right, nobody was found missing, and after a while the phone system's updates could be turned away as too many. Erlangly now notices within seconds, and goes by the right time from then on. The same goes for a server that was suspended for a while. You no longer need to run `erlangly restart` for it.
+- **A new install starts on a server whose clock is days behind.** Erlangly stopped as it made its database, and didn't start afterwards either, even with the right time. An upgrade on such a server went back to the version before.
+- **A server that was switched off for days:** a webhook that was failing at the time is no longer turned off on its first failed try back; that now takes ten failed tries in a row as well as 3 days. And someone who was missing as the server stopped, more than a week ago, no longer shows as missing for good.
+- **Servers billed by Azure:** our store keeps your Azure subscription's id with your server's record, and the page where you activate the plan says so. Microsoft's reports to us name a customer's subscription and never the server, so this way we can tell when someone pays for a server that isn't activated yet, and offer to help. None of these plans is on sale yet.
+
+## 1.1.14 (2026-12-27)
+
+- **Email through Microsoft 365 works.** With a user name and a password, Microsoft 365's mail server refused every email Erlangly sent, as "Unrecognized authentication type". Erlangly now signs in the way each mail server asks for. Microsoft is ending passwords for this, from the end of January 2027 for some organizations: the guide to running Erlangly says what to use instead.
+- **Two more warnings before something stops.** Admins hear when the server's HTTPS certificate is running out and isn't being renewed, after which browsers won't open Erlangly: most often, port 80 or 443 was closed after the setup. And they hear when the daily check for updates hasn't had an answer for two weeks, so nobody would hear of a security fix. Both are under Settings → System, and emailed to admins like the others.
+- **A server that's switched off at night catches up as it starts.** Most of Erlangly's daily tasks run between 06:30 and 07:00 UTC, night in the Americas, so a server that was off then never did them: the nightly backup, emptying Trash, deleting old HR files, the check for updates. Now it does whatever it missed as it starts, once. The morning summary, emailed at 07:00, comes on the first full hour the server is on, until noon. And admins hear once about a problem that lasts, not again each morning.
+- **No more false alarm as a center opens.** Admins could be told that a connection had stopped sending agent states when nobody had signed in yet: at the day's first shift, or as Erlangly started. People now have ten minutes to sign in first, and connections ten minutes to come back after a restart. Settings → System still shows a connection that's down right away. And a connection that's still silent when the center closes is no longer reported as fixed that evening, and as a new problem the next morning.
+- **Backups:** in rare cases a backup counted as failed when nothing was wrong with it, because Erlangly had opened or closed one of its databases while the backup was being written. Those now count as what they are, whole.
+- **Five9:** after the folder or the name of its report was changed, the connection's page went on saying "Connecting…". Erlangly now connects again within a minute, as the page says.
+- **The check for updates:** turning it back on under Settings → System checks at once, not at the next noon. When it gets no answer, it asks twice more, ten minutes apart, before it leaves it for the next day.
+- **Servers where Docker uses a proxy:** the check whether Erlangly is up went to that proxy, so an install looked as if it had failed, and an upgrade put the version before back. The check stays on the server now.
+- **Settings → License:** the number of active agents is red only when there are more than your license covers, not when every seat is in use.
+- **Servers billed by Azure:** when Azure turns a question about the server's plan away because too many came at once, Erlangly asks again. And a wrong answer from something on the way, such as a page that says the network is blocked, no longer undoes the plan's activation. None of these plans is on sale yet.
+- **Guides:** how to open a new server through SSH until it has a domain; what to do when your firewall inspects HTTPS, when one office can't open Erlangly and everyone else can, and when an install says that a file isn't signed; and how to make an Azure server's disk bigger.
+
+## 1.1.13 (2026-12-27)
+
+- **Links in emails follow your server to its domain.** If you set up email while Erlangly was still at its server's IP address, and gave it a domain later, links in its emails kept going to the IP address, which no longer answers then. So did the addresses it gives for single sign-on. Now they go to the domain, unless you've put another address under Settings → Email yourself.
+- **Setting up a server from a cloud's marketplace:** the page that asks for the setup link says how to get it on Azure as well as on DigitalOcean.
+- **The license agreement:** when a server billed by Azure moves up to a year of a bigger plan, the refund of the old year has a limit: never more in all than the bigger year costs. None of these plans is on sale yet, and nothing else changes. Under Settings → License, a server billed by Azure also says how to copy a backup off it, and that a year paid up front renews by itself.
+- **Guides:** how to give Erlangly a domain with HTTPS once it's installed, how to copy a backup off the server to your own computer, and what to do about a page that only says "Misdirected Request".
+
+## 1.1.12 (2026-12-26)
+
+- **The license agreement covers servers billed by Azure.** It's for the paid plans being prepared for the Azure Marketplace: none is on sale yet. A new section 11 says what such a license covers, how Azure bills it, what can be refunded, and what happens when Erlangly can't confirm the plan with Azure. The agreement also says that both sides want it in English, which matters in Quebec. Nothing else changes for the free plan, a trial or a license key. Yours is under Settings → License.
+- **Website:** the privacy policy says what our store keeps about a server billed by Azure.
+
 ## 1.1.11 (2026-12-26)
 
 - **The schedule's coverage strip stands out more.** In Classic, the look Erlangly comes in, intervals that were short or over had such pale colors that they were easy to miss. They now have the stronger red, amber and blue that the other color choices had, in light and dark. What the colors mean hasn't changed.
