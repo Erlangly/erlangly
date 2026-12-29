@@ -66,7 +66,7 @@ Settings live in `/etc/erlangly/erlangly.conf`. Run `erlangly restart` after cha
 
 Everything Erlangly stores lives in one Docker volume named `erlangly`: the databases, uploaded files and the secret key. Nothing leaves your server unless you set it up to:
 
-- **Email** goes through your own mail server (Settings → Email). Some hosting companies, DigitalOcean among them, block outgoing mail ports (25, 465, 587) on new servers: if the test email says the mail server can't be reached, ask them to unblock port 587.
+- **Email** goes through your own mail server or Microsoft 365 (Settings → Email). Some hosting companies, DigitalOcean among them, block outgoing mail ports (25, 465, 587) on new servers: if the test email says the mail server can't be reached, ask them to unblock port 587.
 - **Litestream copies**, if you turn them on, go to your own bucket.
 - **Activating your license** goes through your browser, not the server. **Activate** opens store.erlangly.com with the license key's id, a random id for this install and its address, and the store sends your browser back with an activation code. For the free plan, the store also asks for your organization, a work email and your country. Your server itself never contacts us about its license.
 - **The update check** asks get.erlangly.com once a day for the latest version number and sends nothing about you. Turn it off under Settings → System.
