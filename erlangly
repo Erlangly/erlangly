@@ -8,7 +8,7 @@ umask 077 # backups and settings hold secrets: nobody else on the server may rea
 # bin/ci fails until it is (test/lib/command_serial_test.rb). update_self never replaces the command with a copy whose
 # number is lower, or that has none, so get.erlangly.com can't hand an install an older copy, properly signed as it is
 # (our own security assessment, against OWASP ASVS level 2).
-COMMAND_SERIAL=10
+COMMAND_SERIAL=11
 
 CONF=${ERLANGLY_CONF:-/etc/erlangly/erlangly.conf}
 WEBHOOK_CA_COPY=${CONF%/*}/webhook-ca.pem # where `erlangly webhooks ca` keeps the certificate the container reads
@@ -86,12 +86,13 @@ Usage: erlangly <command>
 
   webhooks                                Webhooks, and the private ranges and certificate authority they may use
   webhooks allow RANGE                    Let webhooks reach a private range on your network, like 10.20.0.0/16, for an
-                                          internal system. Inside 10/8, 172.16/12, 192.168/16, 100.64/10
+                                          internal system, and let Ask Erlangly's AI model be there.
+                                          Inside 10/8, 172.16/12, 192.168/16, 100.64/10
                                           or fc00::/7, no wider than /16 (/48), and never this server's own addresses.
                                           Only public addresses otherwise. It restarts Erlangly, and it's in the audit trail
-  webhooks disallow RANGE                 Stop webhooks reaching it (restarts Erlangly; in the audit trail)
-  webhooks ca FILE.pem|off                Trust your internal certificate authority for webhooks, besides the system's
-                                          (restarts Erlangly; in the audit trail)
+  webhooks disallow RANGE                 Stop that (restarts Erlangly; in the audit trail)
+  webhooks ca FILE.pem|off                Trust your internal certificate authority for webhooks and the AI model, besides
+                                          the system's (restarts Erlangly; in the audit trail)
 
   demo load FILE.yml                      Load a demo floor from its file, anchored to today: sample people, ten
                                           weeks of history, a forecast and schedules published for this week and next
@@ -677,7 +678,7 @@ webhooks_allow() {
   save_settings
   cmd_restart
   docker exec "$CONTAINER" bin/wfm webhooks audit allowed "$range" > /dev/null || say "Couldn't note it in the audit trail (above)."
-  say "Webhooks may reach $range now. Plain http is allowed there with a warning: https, with your certificate authority (erlangly webhooks ca), is better."
+  say "Webhooks may reach $range now, and Ask Erlangly's AI model may be there. Plain http is allowed there with a warning: https, with your certificate authority (erlangly webhooks ca), is better."
 }
 
 webhooks_disallow() {
@@ -691,7 +692,7 @@ webhooks_disallow() {
   save_settings
   cmd_restart
   docker exec "$CONTAINER" bin/wfm webhooks audit disallowed "$1" > /dev/null || say "Couldn't note it in the audit trail (above)."
-  say "Webhooks no longer reach $1. Any webhook there fails from now on, and is turned off after 3 days."
+  say "Webhooks no longer reach $1. Any webhook there fails from now on, and is turned off after 3 days. An AI model there answers no more questions."
 }
 
 # A copy of the certificate goes beside the settings, for root to change and the container to read.

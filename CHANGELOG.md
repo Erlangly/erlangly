@@ -5,6 +5,43 @@ critical fixes, and those reachable without signing in, are emailed to license h
 
 # Changes
 
+## 1.1.23 (2026-12-30)
+
+- **Ask Erlangly gets the days right more often.** "Dana called in sick. Who can cover for them on Friday?" is about the coming Friday, not the last one, and "Who's off next week? What about Friday?" about next week's. "And the week before?" goes back from the week you just asked about. Where a model looks up other days than your question says, or one team where you named none, Erlangly looks up yours instead.
+- **Follow-up questions are answered better.** Ask "And Tech support?" or "And on Friday?" after an answer, and a small AI model now looks it up more often, where it had made something up or repeated what it said before.
+- **A strong AI model can look up more for one question:** twelve things, where it was six. Harder questions often need several lookups at once.
+- **Ask Erlangly says more plainly how a line is doing.** The sentence a model reads first gives the contacts so far against the forecast for the same times, and the agent hours up to now.
+- **When your AI provider's credit is used up, Erlangly says so.** Settings > AI agents had only said that the provider didn't take the question.
+- **The API's page says that `agents_scheduled` counts people on time off too,** as it always has. Assistants are told the same.
+
+## 1.1.22 (2026-12-30)
+
+- **The Ask button lines up with its box.** They're the same height to start with, on the panel, the page and a phone. As your question grows, the button stays level with its last line.
+
+## 1.1.21 (2026-12-30)
+
+- **Ask Erlangly.** Ask about your contact center in your own words, beside any page: how Billing is doing against its forecast, who's off on Friday, when someone works tomorrow, or how to publish a schedule. Under each answer is what was looked up for it, with links to the pages that show the same. Everything is looked up as you, so it can't tell you more than Erlangly's pages do, and it changes nothing. It's on every plan, at no extra charge.
+- **It answers with an AI model your organization chooses,** on your own network or from a provider. What people ask goes to that model, and never to us. It's off until an admin sets it up, under Settings → AI agents. Erlangly then asks the model 14 questions about a made-up contact center, and says how many it got right. Our guide says how to choose one, and where to run it. Admins, planners and supervisors can ask to start with, and you can give it to your own roles. What someone asks is theirs alone, and is kept 30 days unless you choose otherwise.
+- **The server command says more about private addresses.** `erlangly webhooks allow` lets Erlangly reach an AI model on your own network, as it does your webhooks' servers, and `erlangly webhooks` shows which model it's set to use.
+- **AI assistants and scripts are told more.** Coverage says how many agents each quarter hour is short (`agents_short`), and for each client's schedule how many hours it's short that day and when it's worst. It takes several days at once too, with `from` and `to`. On the days the clocks change, its times were an hour off, and are right now. A forecast's day comes with its `total`. Ask the API for the client `BILLING` where that's a line of business, and it says so, where it only said there's no such client. Assistants can also give one day as `date`, or as `from` and `to`, whatever the lookup calls it.
+
+## 1.1.20 (2026-12-29)
+
+- **Find a colleague by name when you swap.** Swap a shift, Swap this day off and Swap several days have a box above the list of colleagues. Type a few letters of a first or last name, and the list narrows as you type, whatever the accents and capitals. Someone you can't ask is found too, with the reason.
+- **AI assistants are told when they ask for too much.** Over MCP, an assistant gets at most 2,000 shifts, exceptions or time-off requests at once. Past that, it's told to ask for fewer days, one team or one person. A month of shifts for 2,500 agents kept the server busy for half a minute, and was more than an assistant can read. Scripts that use the API still get everything.
+- **AI assistants: a day is each person's own.** Asked about Tuesday, an assistant now gets a shift that starts at 11 PM on Tuesday in Kingston, whatever time zone your organization is in. For scripts, a day stays the one on your organization's clock.
+- **The API says which days its answers are for.** Shifts, exceptions and holidays come with `from` and `to`. And where the clocks go forward at midnight, as in Cairo or Santiago, a shift that starts in that night's first hour is no longer given for both days.
+- **Webhooks:** an answer Erlangly can't make sense of now counts as a failed try, so the event is sent again.
+
+## 1.1.19 (2026-12-29)
+
+- **Swapping a shift, or a day off, shows whom you can ask before you pick.** Both pages now look like Swap several days: your own week stays in view at the top, and under it are each colleague's days, with the day that would change hands marked. Each says whether you can ask, whether a supervisor has to approve, or why you can't. Colleagues come by name, 25 at a time. A shift that's already in a swap waiting for an answer isn't offered, nor one that would fall on approved time off.
+- **Swap several days: pick the days you'd like off.** Tick one or more weekdays, and you see only the colleagues whose swap leaves you off on all of them. Your hours each week, now and after the swap, are beside each colleague, so there's no extra page to open. When the schedule is in another time zone than yours, all three swap pages say so.
+- **Time off: who's off on a day.** Choose a date beside Off on, at the top of the Time off page, for everyone with time off that day, approved or still waiting.
+- **AI assistants can answer more.** Over MCP they can now see how a day, or a few hours of it, went against the forecast, who's off on a day, and how something's done in Erlangly, from its guides. They can ask for people, teams, lines of business and clients by name. And an assistant that asks for something a lookup doesn't take is told so: before, it got everyone's figures and could take them for one team's.
+- **The API takes names too:** a team, a line of business or a client by its name as well as its ID or code, and people by a search, a team, a line or a client. Intraday can be asked for between two times or by day, and time off by date. If you have scripts, check two things. A filter that was left out without a word, such as a client on the floor's figures, now counts. And a team that isn't there, or a number with letters after it such as 602x, is now refused, where the floor answered for everyone.
+- **Dates typed into a filter,** in the audit trail and the changes to people, wait until the whole date is there. The page used to reload at every key.
+
 ## 1.1.18 (2026-12-29)
 
 - **Labor rules for Nova Scotia and Tamil Nadu are up to date** (Canada's labor rules 2026.12.4 and India's 2026.12.2). In Nova Scotia, overtime starts after 44 hours a week from April 1, 2027; until then it's 48. In Tamil Nadu, the limits with overtime are 10.5 hours a day and 57 a week, as the law has had them since July 2024: Erlangly warned past 10 and 54. Uttar Pradesh's festival days for 2027 are in too.
